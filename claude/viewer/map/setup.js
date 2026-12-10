@@ -1,4 +1,4 @@
-// From lot-map 0.7.0 hooks/setup.ts, by viewer/build-map.js. Do not edit.
+// From lot-map 0.7.0 hooks/setup.ts, by claude/viewer/build-map.js. Do not edit.
 // What the map is made of and what the person set: the stations, and the mod's options made ready to use.
 // Nothing here touches the engine.
                                          

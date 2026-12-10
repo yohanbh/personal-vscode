@@ -181,6 +181,10 @@ function activate(context) {
     for (let i = 0; i < 40 && vscode.window.activeTerminal !== agentMap; i++) await new Promise((r) => setTimeout(r, 50));
     if (vscode.window.activeTerminal === agentMap) await vscode.commands.executeCommand("workbench.action.terminal.moveIntoNewWindow");
   };
+  // agent map's pages switch with Ctrl+1 and Ctrl+2, which VS Code keeps for its editor groups.
+  // While agent map's terminal has focus, the keybindings in package.json send them on, as the
+  // terminal would with the kitty keyboard protocol; this keeps their condition up to date.
+  const focused = () => vscode.commands.executeCommand("setContext", "claudeMap.agentMapFocused", agentMap !== undefined && vscode.window.activeTerminal === agentMap);
 
   context.subscriptions.push(
     view,
@@ -190,7 +194,9 @@ function activate(context) {
     vscode.commands.registerCommand("claudeMap.agentMap", openAgentMap),
     vscode.window.onDidCloseTerminal((t) => {
       if (t === agentMap) agentMap = undefined;
+      focused();
     }),
+    vscode.window.onDidChangeActiveTerminal(focused),
     { dispose: () => worker.terminate() },
   );
 }

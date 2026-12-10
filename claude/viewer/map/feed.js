@@ -1,4 +1,4 @@
-// From lot-map 0.7.0 hooks/feed.ts, by viewer/build-map.js. Do not edit.
+// From lot-map 0.7.0 hooks/feed.ts, by claude/viewer/build-map.js. Do not edit.
 // The rows under the map: what is folded into one, what a background task says of itself, and the line of what runs now.
 // Nothing here touches the engine.
                                                     

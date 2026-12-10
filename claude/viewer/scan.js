@@ -3,8 +3,8 @@
 // the agents of Workflow-tool runs, which the panel never shows. extension.js draws this index;
 // run it on its own to check it against live data:
 //
-//   node viewer/scan.js            recent sessions under every projects root found
-//   node viewer/scan.js <root>...  only these projects roots (folders like ~/.claude/projects)
+//   node claude/viewer/scan.js            recent sessions under every projects root found
+//   node claude/viewer/scan.js <root>...  only these projects roots (folders like ~/.claude/projects)
 //
 // It only reads. The file formats are described in HANDOFF-subagent-viewer.md.
 

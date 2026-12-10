@@ -1,4 +1,4 @@
-// From lot-map 0.7.0 hooks/classify.ts, by viewer/build-map.js. Do not edit.
+// From lot-map 0.7.0 hooks/classify.ts, by claude/viewer/build-map.js. Do not edit.
 // Which station an action belongs to and what to call it: a name, never content.
 // Nothing here touches the engine.
                                          

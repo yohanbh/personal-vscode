@@ -1,4 +1,4 @@
-// Injected verbatim into the Claude Code panel bundle by patch-claude-timer.js.
+// Injected verbatim into the Claude Code panel bundle by claude/patch-panel.js.
 // This file is never run by node: it is prepended to webview/index.js and runs in the
 // panel's webview, so it must be self-contained and must not use require/module.
 // Everything here is display-only. It reads the panel's state and wraps its render
@@ -76,14 +76,15 @@ const sid=(s)=>{try{return s.sessionId.peek()||null}catch(e){return null}};
 // session's other background tasks beside it and light the dot while one runs. Workflow runs
 // are left out here, since they are already in the map as agents. The map itself lists these
 // tasks natively, so the click needs nothing.
-const tasksOf=(s)=>{try{let n=0;for(const t of s.backgroundTasks.value.values())if(t.taskType!=="local_workflow")n++;return n}catch(e){return 0}};
+// Ambient tasks are ones the panel keeps out of view (its own task count skips them too).
+const tasksOf=(s)=>{try{let n=0;for(const t of s.backgroundTasks.value.values())if(t.taskType!=="local_workflow"&&!t.isAmbient)n++;return n}catch(e){return 0}};
 window.__ccTasks=(s)=>tasksOf(s||current);
 window.__ccPillLabel=(n)=>{
   const k=current?tasksOf(current):0,a=n+(n===1?" agent":" agents"),t=k+(k===1?" task":" tasks");
   return k?(n?a+" · "+t:t):a;
 };
 // The context ring's paths, drawn to the real percentage. Natively the ring has three fixed
-// shapes (50/75/99% used), so anything under 62.5% drew as a half ring. Same geometry as the
+// shapes (50/75/99% used) above 50% (below it too, before 2.1.332). Same geometry as the
 // native ones: a circle of radius 5 at (10,10), the orange arc runs clockwise from the top,
 // and a faint track follows it after a 30° gap and stops 30° short of the top.
 window.__ccRing=(p)=>{
@@ -92,34 +93,24 @@ window.__ccRing=(p)=>{
   const end=Math.max(1,Math.min(330,(+p||0)*3.6));
   return {arc:arc(0,end),track:end+30<330?arc(end+30,330):null};
 };
-// The window the ring measures against. The panel takes the model's own from each result frame
-// (1M for Fable), but an autoCompactWindow setting makes the CLI compact against a smaller one,
-// so the ring read about half the real usage. The data behind /context has the window in force
-// (rawMaxTokens): ask for it once per session and model window, then redraw the ring.
-// The panel learns the window only from a finished turn's result frame, and transcripts hold
-// none, so the ring also hid in a new conversation, a resumed one, and every open one after a
-// window reload, until a reply finished. The last window seen is kept per session and overall,
-// and stands in until the session reports its own. `limit` is the panel's own formula.
-const wins=new WeakMap(),RK="cc-ring:session:",RL="cc-ring:last";
-prune(RK,500);
-const keepRing=(s,c)=>{const v={w:c.w,o:c.o,max:c.max},id=sid(s);if(id)save(RK+id,v);save(RL,{...v})};
-window.__ccLimit=(s,limit)=>{const u=s.usageData.value;try{
-  const w=u.contextWindow,o=u.maxOutputTokens,id=sid(s);
-  if(!(w>0)){const r=(id&&load(RK+id))||load(RL);return r?limit(r.max||r.w,r.o):limit(w,o)}
-  let c=wins.get(s);
-  if(!c||c.w!==w||c.o!==o){
-    const r=(id&&load(RK+id))||load(RL);
-    c={w,o,max:r&&r.w===w?r.max:0};wins.set(s,c);keepRing(s,c);
-    s.getContextUsage().then((x)=>{
-      const m=x&&x.usage&&x.usage.rawMaxTokens;
-      if(!(m>0))return;
-      const max=m===w?0:m;
-      if(max!==c.max){c.max=max;s.usageData.value={...s.usageData.value}}
-      keepRing(s,c);
-    }).catch(()=>{});
+// The window the ring measures against. From 2.1.332 the panel measures against the auto-compact
+// point the CLI reports (contextGaugeFull), but it asks for that only once a live reply arrives,
+// and it learns the model's window only from a finished turn's result frame, which transcripts
+// do not hold. So in a new conversation, a resumed one, and every open one after a window reload
+// the gauge was zero or negative and the ring hid until a reply came in. The last point measured
+// is kept per session and overall, and stands in until the session has one of its own. A gauge
+// worked out without the CLI's point is the model's whole window, so it is not kept.
+const gauges=new WeakMap(),RK="cc-gauge:session:",RL="cc-gauge:last";
+prune(RK,500);prune("cc-ring:",0);
+window.__ccGauge=(s,g)=>{try{
+  if(g>0){
+    let cp;try{cp=s.compactPoint.peek()}catch(e){}
+    if(cp&&gauges.get(s)!==g){gauges.set(s,g);const id=sid(s);if(id)save(RK+id,{g});save(RL,{g})}
+    return g;
   }
-  return limit(c.max||w,o);
-}catch(e){return limit(u.contextWindow,u.maxOutputTokens)}};
+  const id=sid(s),r=(id&&load(RK+id))||load(RL);
+  return r&&r.g>0?r.g:g;
+}catch(e){return g}};
 window.__ccPillDot=(d)=>d==="waiting"||d==="failed"||!current||!tasksOf(current)?d:"running";
 // Workflow-tool agents in the panel's own Agent map (the agents pill in the input footer).
 // The panel tracks only Agent-tool subagents there; a Workflow-tool run is one background task
@@ -384,71 +375,85 @@ window.__ccTree=(s,roots)=>{try{
     if(!under.has(node))under.set(node,[]);
     under.get(node).push(entry(s,r));
   }
-  for(const [node,list] of under)node.ccTasks=list.sort(order);
+  for(const [node,list] of under){node.ccTasks=list.sort(order);list.ccKey=id+":"+(node===out?"main":node.agent.taskId)}
   return out;
 }catch(e){return roots}};
-// A row with tasks hanging below it, each drawn by the map's own agent row. The map centres each
-// row on its branch of agents, which a list under the row would knock out of line with the
-// connectors, so the tree is drawn top-aligned instead: every row at the top of its branch, the
-// connectors at row height. The styles go in on the map's first row, tasks or not.
+// A row with its tasks below it, each drawn by the map's own agent row, in a list that starts
+// collapsed. The tree is drawn top-down as an org chart: the session at the top, each agent's
+// agents side by side beneath it, joined by a line across their tops. The styles go in on the
+// map's first row, tasks or not.
 // Class names are the map's own (hashed per release), so the styles are built from them.
 let styled="";
 const styleFor=(cls)=>{
   const key=cls.tree+cls.node;
   if(styled!==key){
     styled=key;
-    // Applies to every tree, with or without tasks, so the map looks the same either way. Rows
-    // are larger than the native ones (380px, the session row 400px, more padding), columns 48px
-    // apart, siblings 10px apart. Each rail runs unbroken through the gaps between siblings and
-    // ends in a rounded corner at the last one, instead of a square stub per row.
-    const T="."+cls.tree,N="."+cls.node,C="."+cls.children,H="."+cls.child,R="."+cls.row,M="."+cls.rowMain,mid="var(--cc-row-mid,23px)",line="var(--app-input-border)";
+    // Applies to every tree, with or without tasks, so the map looks the same either way. Cards
+    // are 260px and grow to fit wrapped titles; siblings sit 16px apart, each generation 32px
+    // below its parent. The line across the siblings ends in a rounded corner at each end.
+    const T="."+cls.tree,N="."+cls.node,C="."+cls.children,H="."+cls.child,R="."+cls.row,M="."+cls.rowMain,line="var(--app-input-border)";
     const corner="background:none;box-sizing:border-box;border-left:1px solid "+line+";border-bottom:1px solid "+line+";border-bottom-left-radius:6px";
+    const top=(side)=>"background:none;box-sizing:border-box;height:16px;border-top:1px solid "+line+";border-"+side+":1px solid "+line+";border-top-"+side+"-radius:6px";
     let el=document.getElementById("cc-task-styles");
     if(!el){el=document.createElement("style");el.id="cc-task-styles";document.head.appendChild(el)}
     el.textContent=[
-      // The modal may use the whole window; natively it stops at 1200px.
-      "[role=dialog]:has("+T+"){max-width:calc(100vw - 32px)!important}",
-      T+" "+N+"{align-items:flex-start}",
-      T+" "+N+">"+R+"{width:380px;padding:8px 12px;gap:3px}",
-      T+" "+N+">"+M+"{width:400px}",
-      T+" "+C+"{gap:10px;margin-left:48px}",
-      // Parent to rail: one line from the parent row to the rail, at row height (the session
-      // row's own stub is dropped, so the two never draw over each other).
+      // Set an actual width: the native fit-content width otherwise hugs even a small tree.
+      "[role=dialog]:has("+T+"){width:calc(100vw - 48px)!important;max-width:calc(100vw - 32px)!important}",
+      // As wide as the widest generation, so a row wider than the window scrolls instead of
+      // spilling off the left edge, where it could not be scrolled to.
+      T+"{box-sizing:border-box;width:max-content;min-width:100%;padding:4px 8px 8px}",
+      T+" "+N+"{flex-direction:column;align-items:center}",
+      T+" "+N+">"+R+"{width:260px;min-height:4em;height:auto;padding:6px 12px;gap:3px;border:1px solid var(--app-input-border);border-radius:6px;background:var(--app-input-secondary-background);line-height:1.35}",
+      T+" ."+cls.rowTitle+"{font-size:.95em;font-weight:500;align-items:center}",
+      T+" ."+cls.rowTitle+" span:last-child{white-space:normal;display:block;overflow:visible;overflow-wrap:anywhere}",
+      T+" ."+cls.rowMeta+"{font-variant-numeric:tabular-nums;line-height:1.4}",
+      // The session card stays put (natively it sticks while the column scrolls past it).
+      T+" "+N+">"+M+"{position:relative;top:auto;bottom:auto;width:260px;border-left:3px solid var(--app-link-foreground,var(--vscode-textLink-foreground,currentColor))}",
+      T+" "+R+":hover{background-image:linear-gradient(var(--app-list-hover-background),var(--app-list-hover-background))}",
+      T+" "+R+":focus-visible{outline:2px solid var(--vscode-focusBorder,var(--app-primary-foreground));outline-offset:2px}",
+      T+" "+C+"{flex-direction:row;align-items:flex-start;gap:16px;margin:32px 0 0}",
+      // Parent down to the line across its children (the session row's own side stub is dropped).
       T+" "+M+":after{display:none}",
-      T+" "+C+":before,"+T+" "+M+"+"+C+":before{display:block;top:"+mid+";left:-48px;width:24px}",
-      // Rail to each child, and the rail itself carried through the gap below each child.
-      T+" "+H+":before{top:"+mid+";left:-24px;width:24px}",
-      T+" "+H+":after{top:0;bottom:-10px;left:-24px}",
-      T+" "+H+":first-child:after{top:"+mid+"}",
-      T+" "+H+":last-child:after{display:none}",
-      T+" "+H+":last-child:not(:first-child):before{top:0;height:calc("+mid+" + 1px);"+corner+"}",
-      ".cc-stack{flex-direction:column;align-items:flex-start}",
-      ".cc-stack.cc-main{position:sticky;z-index:1;top:0;bottom:0}",
-      // Tasks hang 28px in under their agent's row, 28px narrower so the right edges line up.
-      ".cc-hang{display:flex;flex-direction:column;gap:10px;margin:10px 0 0 28px}",
-      ".cc-hang "+N+">"+R+"{width:352px}",
-      ".cc-main .cc-hang "+N+">"+R+"{width:372px}",
+      T+" "+C+":before,"+T+" "+M+"+"+C+":before{display:block;top:-32px;left:50%;width:1px;height:16px}",
+      // The line across, carried through the gaps, and a drop from it to each child.
+      T+" "+H+":after{display:block;top:-16px;bottom:auto;left:-8px;right:-8px;width:auto;height:1px}",
+      T+" "+H+":before{top:-16px;left:50%;width:1px;height:16px}",
+      T+" "+H+":first-child:not(:only-child):after{left:50%;"+top("left")+"}",
+      T+" "+H+":last-child:not(:only-child):after{right:50%;"+top("right")+"}",
+      T+" "+H+":first-child:not(:only-child):before,"+T+" "+H+":last-child:not(:only-child):before{display:none}",
+      T+" "+H+":only-child:after{display:none}",
+      ".cc-task-group{width:260px;margin-top:6px}",
+      ".cc-task-group>summary{padding:6px 12px;border-radius:5px;color:var(--app-secondary-foreground);cursor:pointer;font-size:.9em}",
+      ".cc-task-group>summary:hover{color:var(--app-primary-foreground);background:var(--app-list-hover-background)}",
+      ".cc-task-group>summary:focus-visible{outline:2px solid var(--vscode-focusBorder,var(--app-primary-foreground));outline-offset:2px}",
+      // Tasks use quieter, compact rows, indented 24px with their right edges aligned.
+      ".cc-hang{display:flex;flex-direction:column;gap:4px;margin:6px 0 0 24px}",
+      ".cc-hang "+N+">"+R+"{width:236px;height:4em;padding:6px 10px;gap:2px;border-color:transparent;border-radius:5px;background:transparent}",
+      ".cc-hang ."+cls.rowTitle+"{font-weight:400}",
+      ".cc-hang ."+cls.rowTitle+" span:last-child{display:block;white-space:nowrap;overflow:hidden}",
       ".cc-task{position:relative}",
-      ".cc-task:before,.cc-task:after{content:\"\";position:absolute;background:"+line+";left:-14px}",
-      ".cc-task:before{height:1px;width:14px;top:50%}",
-      ".cc-task:after{width:1px;top:-10px;bottom:0}",
+      ".cc-task:before,.cc-task:after{content:\"\";position:absolute;background:"+line+";left:-12px}",
+      ".cc-task:before{height:1px;width:12px;top:50%}",
+      ".cc-task:after{width:1px;top:-6px;bottom:0}",
       ".cc-task:last-child:after{display:none}",
-      ".cc-task:last-child:before{top:-10px;height:calc(50% + 11px);"+corner+"}",
+      ".cc-task:last-child:before{top:-6px;height:calc(50% + 7px);"+corner+"}",
     ].join("\n");
   }
-  // Rows are two lines high; measure one so the connectors meet its middle at any font size.
-  requestAnimationFrame(()=>{try{
-    const row=document.querySelector("."+cls.tree+" ."+cls.row);
-    if(row&&row.offsetHeight)document.documentElement.style.setProperty("--cc-row-mid",row.offsetHeight/2+"px");
-  }catch(e){}});
 };
+// Task lists the user has opened, by session and owner. They start collapsed; this keeps one open
+// when the map closes and reopens, or the list is rebuilt, until the window reloads.
+const openLists=new Set();
 window.__ccUnder=(row,tasks,jsx,Row,cls,waiting,pick,main)=>{try{
   if(!cls||!cls.node)return row;
   styleFor(cls);
   if(!tasks||!tasks.length||!jsx||!Row)return row;
+  const running=tasks.filter((t)=>t.status==="working").length,k=tasks.ccKey;
   return jsx("div",{className:cls.node+" cc-stack"+(main?" cc-main":""),children:[row,
+    jsx("details",{className:"cc-task-group",open:!!k&&openLists.has(k),
+      onToggle:(e)=>{const d=e.currentTarget||e.target;if(k&&d)d.open?openLists.add(k):openLists.delete(k)},children:[
+      jsx("summary",{children:"Tasks · "+tasks.length+(running?" · "+running+" running":"")}),
     jsx("div",{className:"cc-hang",children:tasks.map((t)=>jsx("div",{className:"cc-task",children:
-      jsx("div",{className:cls.node,children:jsx(Row,{agent:t,waiting,onClick:()=>pick(t.taskId)})})},t.taskId))})]});
+      jsx("div",{className:cls.node,children:jsx(Row,{agent:t,waiting,onClick:()=>pick(t.taskId)})})},t.taskId))})]})]});
 }catch(e){return row}};
 // Read by the map while it renders, so it redraws when a task changes or a lookup lands.
 window.__ccTaskVer=(s)=>{try{const b=book(s);return b.sig?b.sig.value:0}catch(e){return 0}};
@@ -462,8 +467,9 @@ window.__ccLoose=(tasks)=>{try{
 }catch(e){return tasks}};
 // The card of a task that ended before it was opened: the panel no longer has it.
 window.__ccTaskRec=(id)=>{const r=byId.get(id);return r&&r.bg?{taskId:id,taskType:r.taskType,description:r.description}:void 0};
-// Added to the task card: who started it, and the command it runs.
-window.__ccTaskInfo=(s,task,jsx,cls)=>{try{
+// Added to the task card: who started it, and the command it runs (unless the card shows that
+// itself, as the new look does for a shell from 2.1.341).
+window.__ccTaskInfo=(s,task,jsx,cls,nativeCmd)=>{try{
   const b=books.get(s),r=b&&task&&b.recs.get(task.taskId);
   if(!r)return null;
   if(b.sig)b.sig.value; // redraw the card when the lookup lands
@@ -473,7 +479,7 @@ window.__ccTaskInfo=(s,task,jsx,cls)=>{try{
     const a=owner==="main"?null:(window.__ccAgents?window.__ccAgents(s):s.agentMapAgents.peek()).get(owner);
     out.push(jsx("div",{className:cls.meta,children:["Started by ",owner==="main"?"the main agent":a?a.description:"a subagent"]},"cc-by"));
   }
-  if(r.cmd)out.push(jsx("pre",{className:cls.prompt,children:"$ "+r.cmd},"cc-cmd"));
+  if(r.cmd&&!nativeCmd)out.push(jsx("pre",{className:cls.prompt,children:"$ "+r.cmd},"cc-cmd"));
   return out;
 }catch(e){return null}};
 }

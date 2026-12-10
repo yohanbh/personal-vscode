@@ -1,4 +1,4 @@
-// From lot-map 0.7.0 hooks/text.ts, by viewer/build-map.js. Do not edit.
+// From lot-map 0.7.0 hooks/text.ts, by claude/viewer/build-map.js. Do not edit.
 // Every word the map shows, in each language it speaks.
 // A new language is one more table here and one more value of `language` in plugin.json.
                                          

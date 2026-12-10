@@ -2,8 +2,8 @@
 // Applies local patches to the Claude Code VS Code panel bundle (webview/index.js).
 // Extension updates install into a new folder and drop them, so re-run after each one.
 //
-//   node patch-claude-timer.js            apply to every install found
-//   node patch-claude-timer.js --revert   restore the original bundle
+//   node claude/patch-panel.js            apply to every install found
+//   node claude/patch-panel.js --revert   restore the original bundle
 //
 // Each run rebuilds from the pristine index.js.orig backup, so patches never stack.
 // The injected code lives in panel-helper.js. See README.md for the rest.
@@ -30,20 +30,23 @@ const PATCHES = [
     // Live "Working for 1m 2s" in the main chat's spinner row.
     name: "turn-timer",
     // let t0=$.visiblyBusy.value&&!$.permissionRequests.value.length,N5=F("div",{className:f0.spinnerRow,
-    // (2.1.281 renamed busy to visiblyBusy here; the helper still subscribes to busy itself.)
-    anchor: /let ([\w$]+)=([\w$]+)\.(busy|visiblyBusy)\.value&&!\2\.permissionRequests\.value\.length,([\w$]+)=([\w$]+)\("div",\{className:([\w$]+)\.spinnerRow,/g,
-    replace: (_m, flag, session, busy, row, jsx, styles) =>
-      `let ${flag}=(window.__ccTurnTimer&&window.__ccTurnTimer(${session}),${session}.${busy}.value)&&!${session}.permissionRequests.value.length,${row}=${jsx}("div",{"data-cc-timer":"1",className:${styles}.spinnerRow,`,
+    // (2.1.281 renamed busy to visiblyBusy here; the helper still subscribes to busy itself.
+    // 2.1.332 added &&!$.userDialogRequests.value.length; such checks are kept as they are.
+    // 2.1.334 made it the second name of its let: ...,_s=e.visiblyBusy.value&&(np?.gapOf(e)?!1:
+    // !e.permissionRequests.value.length)&&!e.userDialogRequests.value.length,nn=g("div",{...)
+    anchor: /(let |,)([\w$]+)=([\w$]+)\.(busy|visiblyBusy)\.value(&&[^,;]*?),([\w$]+)=([\w$]+)\("div",\{className:([\w$]+)\.spinnerRow,/g,
+    replace: (_m, lead, flag, session, busy, waits, row, jsx, styles) =>
+      `${lead}${flag}=(window.__ccTurnTimer&&window.__ccTurnTimer(${session}),${session}.${busy}.value)${waits},${row}=${jsx}("div",{"data-cc-timer":"1",className:${styles}.spinnerRow,`,
     prepend: TIMER_HELPER,
   },
   {
     // Hand the helper the JSX factory, so it can wrap a row in a tooltip element.
-    // var B1=mL0,F=Mk1,R=Mk1;
+    // The JSX runtime ends by naming its exports: Fragment, jsx and jsxs (the same function).
+    // ...,B0e={key:!0,ref:!0,__self:!0,__source:!0};K=P0e,u=Jj,g=Jj}
+    // (Before 2.1.332 this was `var B1=mL0,F=Mk1,R=Mk1;` at the top level.)
     name: "turn-jsx",
-    // The values must be identifiers: `var Z=0,X=0,Y=0;` elsewhere in the bundle matched too.
-    anchor: /var ([\w$]+)=([A-Za-z_$][\w$]*),([\w$]+)=([A-Za-z_$][\w$]*),([\w$]+)=\4;/g,
-    replace: (m, b1, mL0, F, Mk1, R) =>
-      `${m}window.__ccJsx=${F};`,
+    anchor: /(__self:!0,__source:!0\};(?:var )?[\w$]+=[A-Za-z_$][\w$]*,([\w$]+)=([A-Za-z_$][\w$]*),[\w$]+=\3)(?=[;}])/g,
+    replace: (_m, head, jsx) => `${head};window.__ccJsx=${jsx}`,
   },
   {
     // Carry the host's isQueuedCommand flag onto the rendered row. The host sets it when it
@@ -64,9 +67,10 @@ const PATCHES = [
     // The call site that builds a row from a raw frame: pass the frame's flag and usage through.
     name: "turn-queued-src",
     // return new dZ($.type,z,{uuid:$.uuid,foldedIntoTurn:J,betaMessageId:...
-    anchor: /return new ([\w$]+)\(([\w$]+)\.type,([\w$]+),\{uuid:\2\.uuid,foldedIntoTurn:([\w$]+),/g,
-    replace: (_m, cls, frame, content, folded) =>
-      `return new ${cls}(${frame}.type,${content},{uuid:${frame}.uuid,isQueuedCommand:${frame}.isQueuedCommand===!0,ccUsage:${frame}.type==="assistant"?${frame}.message.usage:void 0,foldedIntoTurn:${folded},`,
+    // (2.1.334 keeps the row first: let m=new fs(e.type,f,{uuid:e.uuid,foldedIntoTurn:t,...)
+    anchor: /(return |=)new ([\w$]+)\(([\w$]+)\.type,([\w$]+),\{uuid:\3\.uuid,foldedIntoTurn:([\w$]+),/g,
+    replace: (_m, lead, cls, frame, content, folded) =>
+      `${lead}new ${cls}(${frame}.type,${content},{uuid:${frame}.uuid,isQueuedCommand:${frame}.isQueuedCommand===!0,ccUsage:${frame}.type==="assistant"?${frame}.message.usage:void 0,foldedIntoTurn:${folded},`,
   },
   {
     // Show the helper every frame from the CLI before the panel handles it. The result frame
@@ -80,7 +84,8 @@ const PATCHES = [
     // "Worked for 1m 51s · 12k out · 1.4M total" under every finished turn in the chat history.
     name: "turn-history",
     // function fx($,J,Z,X,Y=!1,Q,G,z,q,U){let V=U?.readOnly??!1;if(J.isEmpty)return null;
-    anchor: /function ([\w$]+)\(([\w$]+),([\w$]+),([\w$]+),([\w$]+),([\w$]+)=!1,([\w$]+),([\w$]+),([\w$]+),([\w$]+),([\w$]+)\)\{let ([\w$]+)=\11\?\.readOnly\?\?!1;if\(\3\.isEmpty\)return null;/g,
+    // (2.1.334: function c_(e,t,n,o,r=!1,a,i,s,l,c){let u=c?.readOnly??!1,p=t.firedPrompt??t;...)
+    anchor: /function ([\w$]+)\(([\w$]+),([\w$]+),([\w$]+),([\w$]+),([\w$]+)=!1,([\w$]+),([\w$]+),([\w$]+),([\w$]+),([\w$]+)\)\{let ([\w$]+)=\11\?\.readOnly\?\?!1[,;]/g,
     replace: (m, name) =>
       `function ${name}(...a){let r=${name}__cc(...a);return window.__ccTurnLabel?window.__ccTurnLabel(r,${name}__cc,a):r}` +
       m.replace(`function ${name}(`, () => `function ${name}__cc(`),
@@ -94,23 +99,47 @@ const PATCHES = [
     // helper's copy with the workflow agents added. The session's own reads (this.agentMapAgents)
     // and any assignment are left alone, so the panel's state never holds them. Another read
     // appearing in an update fails the count, so it gets looked at before it is patched.
+    // From 2.1.334 the count also takes the per-turn tally of the chat's Agent calls. Lookups of
+    // one agent (.get(...)) and reads passed straight into a call (the subagent-type lookup, the
+    // model picker's "Claude is working" check) are not display and are left out.
+    // From 2.1.340 the pill and its visibility check pass the agents straight into a call that
+    // adds the running workflow agents (agent-map-tasks, below), and the pill gained a read of its
+    // own (isForTasks:...agentMapAgents.value.size===0), so the plain reads number five.
     name: "agent-map",
-    // let Z=$.agentMapAgents.value,X=pg($.permissionRequests.value);return F(hH5,{count:mg(Z),...
-    // ...,E1=$.agentMapAgents.value,R1=q!==void 0&&E1.size>0,...
-    anchor: /(?<![\w$.])(?!this\b)([\w$]+)\.agentMapAgents\.value(?!\s*=[^=])/g,
-    count: [4, 5],
+    // let o=t.agentMapAgents.value,r=ge(()=>N8(o,n),[o,n]),...
+    // ...,isForTasks:e.agentMapAgents.value.size===0,...
+    anchor: /(?<![\w$.(])(?!this\b)([\w$]+)\.agentMapAgents\.value(?!\s*=[^=]|\.get\()/g,
+    count: 5,
     replace: (_m, session) => `(window.__ccAgents?window.__ccAgents(${session}):${session}.agentMapAgents.value)`,
     prepend: TIMER_HELPER,
+  },
+  {
+    // The pill and its visibility check read the agents through a function that adds a stand-in
+    // "working" entry for each running workflow agent its background task lists (agentIds, from
+    // 2.1.340). Hand it the helper's agents instead, so finished and failed workflow agents and
+    // the run itself count as they do in the map; the stand-ins share the helper's keys (agentId).
+    // Must come after agent-map: its anchor would match the fallback this one writes.
+    name: "agent-map-tasks",
+    // function A8(e,t){let n=[...t.values()].flatMap((o)=>o.agentIds??[]);return n.length===0?e:...
+    // ...n=A8(e.agentMapAgents.value,e.backgroundTasks.value),...  ...,be=A8(t.agentMapAgents.value,nt),
+    anchor: (src) => {
+      const def = /function ([\w$]+)\(([\w$]+),([\w$]+)\)\{let [\w$]+=\[\.\.\.\3\.values\(\)\]\.flatMap\(\(([\w$]+)\)=>\4\.agentIds\?\?\[\]\);return /.exec(src);
+      return def && new RegExp(`(?<![\\w$.])${def[1].replace(/\$/g, "\\$")}\\(([\\w$]+)\\.agentMapAgents\\.value,`, "g");
+    },
+    count: 2,
+    replace: (m, session) =>
+      m.replace(`${session}.agentMapAgents.value`, () => `(window.__ccAgents?window.__ccAgents(${session}):${session}.agentMapAgents.value)`),
   },
   {
     // The map's transcript view reads an agent's transcript once and then follows the live rows
     // the panel receives for Agent-tool subagents. A workflow agent's rows never reach the panel,
     // so its entry carries ccRev, which changes while it works: reread when it does...
     name: "agent-map-reread",
-    // ...return $.getSubagentTranscript(J.taskId,v).then(...)...},[$,J.taskId,U]);let A=$.messages.value,
-    anchor: /\},\[([\w$]+),([\w$]+)\.taskId,([\w$]+)\]\);let ([\w$]+)=\1\.messages\.value,/g,
-    replace: (_m, session, agent, retry, msgs) =>
-      `},[${session},${agent}.taskId,${retry},${agent}.ccRev]);let ${msgs}=${session}.messages.value,`,
+    // ...return e.getSubagentTranscript(t.taskId,ne).then(...)...},[e,t.taskId,p]);let b=Cs(e),
+    // (Before 2.1.332 the next read was `let A=$.messages.value,`; the anchor now stops at `let`.)
+    anchor: /\},\[([\w$]+),([\w$]+)\.taskId,([\w$]+)\]\);let /g,
+    replace: (_m, session, agent, retry) =>
+      `},[${session},${agent}.taskId,${retry},${agent}.ccRev]);let `,
   },
   {
     // ...and on a reread, ask only for what was added since the last row it has. The panel
@@ -124,25 +153,31 @@ const PATCHES = [
     // The agents pill in the input footer: count the session's other background tasks (a shell
     // running in the background) beside the agents in its label...
     name: "tasks-pill-label",
-    // function Jf5({count:$,dot:J,onOpen:Z}){let X=oE1($),Y=Zf5(J);
-    anchor: /(\{count:([\w$]+),dot:([\w$]+),onOpen:[\w$]+\}\)\{let [\w$]+=)([\w$]+)(\(\2\),[\w$]+=[\w$]+\(\3\);)/g,
-    replace: (_m, head, _count, _dot, label, tail) => `${head}(window.__ccPillLabel||${label})${tail}`,
+    // function D3e({count:e,dot:t,onOpen:n,failed:o=0,words:r}){let i=P4(e),s=F3e(t),a=void 0;
+    // (2.1.332 added the props after onOpen; any are allowed. 2.1.334 put other labels first:
+    // {let i=a?a.label:w()&&t==="failed"&&o>0?`${AI(o)} failed`:AI(e),s=...; the count's is last.)
+    anchor: /(\{count:([\w$]+),dot:[\w$]+,onOpen:[\w$]+(?:,[\w$]+:[\w$]+(?:=[\w$.!]+)?)*\}\)\{let [\w$]+=(?:[^;]*?:)?)([\w$]+)(\(\2\),)/g,
+    replace: (_m, head, _count, label, tail) => `${head}(window.__ccPillLabel||${label})${tail}`,
   },
   {
     // ...light its dot while one runs...
     name: "tasks-pill-dot",
-    // return F(Jf5,{count:Ll(Z),dot:iu1(Z,X),onOpen:J})
-    anchor: /(\{count:[\w$]+\(([\w$]+)\),dot:)([\w$]+\(\2,[\w$]+\))(,onOpen:[\w$]+\}\))/g,
+    // return u(D3e,{count:Uy(n),dot:FH(n,o),onOpen:t,...{}})   (2.1.332 added the spread)
+    // (2.1.334 works the dot out first: r=Hke(n,o);return d(BXt,{count:e1(n),dot:r,onOpen:t,...)
+    anchor: /(\{count:[\w$]+\(([\w$]+)\),dot:)([\w$]+(?:\(\2,[\w$]+\))?)(,onOpen:[\w$]+[,}])/g,
     replace: (_m, head, _agents, dot, tail) => `${head}(window.__ccPillDot||((d)=>d))(${dot})${tail}`,
   },
   {
-    // ...and show it when only such tasks are running. The label here feeds the footer's
-    // width measurement, so it takes the same label.
+    // ...and show it when only such tasks are running. The label here is the key the footer
+    // refits its row on, so it takes the same label.
+    // From 2.1.341 the panel shows the pill for running shells, monitors and workflows itself, and
+    // labels it "N tasks" while no agent works (Oe below); this still covers any other kind.
     name: "tasks-pill-show",
-    // ,L1=q!==void 0&&h1.size>0,i1=L1?oE1(Ll(h1)):void 0
-    anchor: /,([\w$]+)=([\w$]+)!==void 0&&([\w$]+)\.size>0,([\w$]+)=\1\?([\w$]+)\(([\w$]+)\(\3\)\):void 0/g,
-    replace: (_m, shown, q, agents, label, fmt, count) =>
-      `,${shown}=${q}!==void 0&&(${agents}.size>0||window.__ccTasks&&window.__ccTasks()>0),${label}=${shown}?(window.__ccPillLabel||${fmt})(${count}(${agents})):void 0`,
+    // ,ve=k!==void 0&&(mt||Oe!==void 0||be.size>0),Me=b()&&ve?Khe(t):"",rt=ve?Oe?Oe.label+gL(be)+Me:Ux(gL(be))+Me:void 0
+    // (2.1.334: ,ft=m!==void 0&&(be?!0:at.size>0),...,dt=ft?be?be.label+e1(at)+Fe:AI(e1(at))+Fe:void 0)
+    anchor: /(,([\w$]+)=[\w$]+!==void 0&&\((?:[\w$]+\|\|)?([\w$]+)(?:\?!0:|!==void 0\|\|))([\w$]+)\.size>0\)(,[^;]*?,[\w$]+=\2\?\3\?[^:;]*:)([\w$]+)(\(([\w$]+)\(\4\)\))/g,
+    replace: (_m, head, _shown, _words, agents, mid, fmt, tail) =>
+      `${head}(${agents}.size>0||window.__ccTasks&&window.__ccTasks()>0))${mid}(window.__ccPillLabel||${fmt})${tail}`,
   },
   {
     // Background tasks in the Agent map's tree, hanging below the row of the agent that started
@@ -151,9 +186,11 @@ const PATCHES = [
     // and redraws when its task records change...
     name: "task-tree",
     // function iNt({session:e,context:t,renderTranscriptRow:n,onClose:i,agents:o,tasks:r}){It();let[s,a]=B(null),l=C8(e.permissionRequests.value),c=Rt(()=>y$e(o),[o]),
-    anchor: /(\{session:([\w$]+),context:[\w$]+,renderTranscriptRow:[\w$]+,onClose:[\w$]+,agents:([\w$]+),tasks:([\w$]+)\}\)\{[^{}]*?,[\w$]+=)([\w$]+)\(\(\)=>([\w$]+)\(\3\),\[\3\]\)/g,
-    replace: (_m, head, session, agents, tasks, memo, build) =>
-      `${head}${memo}(()=>(window.__ccTree||((s,t)=>t))(${session},${build}(${agents})),[${agents},${tasks},window.__ccTaskVer?window.__ccTaskVer(${session}):0])`,
+    // (2.1.334 passes a cache of the order agents first appeared in, and its state starts with an
+    // object: ...{he();let[i,s]=A(oE?.askedAgent(e)?{kind:"agent",...}:null),...,u=ce(()=>Uke(r,c),[r,c]),)
+    anchor: /(\{session:([\w$]+),context:[\w$]+,renderTranscriptRow:[\w$]+,onClose:[\w$]+,agents:([\w$]+),tasks:([\w$]+)\}\)\{(?:[^{}]|\{[^{}]*\})*?,[\w$]+=)([\w$]+)\(\(\)=>([\w$]+)\(\3(,[\w$]+)?\),\[\3\7?\]\)/g,
+    replace: (_m, head, session, agents, tasks, memo, build, extra = "") =>
+      `${head}${memo}(()=>(window.__ccTree||((s,t)=>t))(${session},${build}(${agents}${extra})),[${agents}${extra},${tasks},window.__ccTaskVer?window.__ccTaskVer(${session}):0])`,
   },
   {
     // ...the session row draws the main agent's tasks below itself. The agent row component is
@@ -161,9 +198,13 @@ const PATCHES = [
     name: "task-under-main",
     // k("div",{className:xi.node,children:[m(qRn,{session:e,onClick:()=>a({kind:"main"})}),c.length>0&&m("div",{className:xi.children,children:c.map((h)=>m(lNt,{node:h,waiting:l,
     //   ...}function lNt({node:e,waiting:t,onSelect:n}){return m("div",{className:xi.child,children:k("div",{className:xi.node,children:[m(jRn,{agent:
-    anchor: /(\{className:([\w$]+)\.node,children:\[)(([\w$]+)\([\w$]+,\{session:[\w$]+,onClick:\(\)=>([\w$]+)\(\{kind:"main"\}\)\}\))(,([\w$]+)\.length>0&&\4\("div",\{className:\2\.children,children:\7\.map\(\(([\w$]+)\)=>\4\([\w$]+,\{node:\8,waiting:([\w$]+),)(?=[^]*?\{node:[\w$]+,waiting:[\w$]+,onSelect:[\w$]+\}\)\{return \4\("div",\{className:\2\.child,children:[\w$]+\("div",\{className:\2\.node,children:\[\4\(([\w$]+),\{agent:)/g,
-    replace: (_m, head, cls, row, jsx, select, tail, tree, _h, waiting, agentRow) =>
-      `${head}((__ccR)=>window.__ccUnder?window.__ccUnder(__ccR,${tree}.ccTasks,${jsx},${agentRow},${cls},${waiting},(__ccId)=>${select}({kind:"task",taskId:__ccId}),!0):__ccR)(${row})${tail}`,
+    // (2.1.334 draws each node through a function made first, and the children through it, or
+    // through the new look's Branches: m=(b)=>d($Fe,{node:b,waiting:l,onSelect:...},b.agent.taskId),
+    // ...{className:St.node,children:[d(LHt,{session:e,onClick:()=>s({kind:"main"})}),u.length>0&&
+    // d("div",{className:St.children,children:WFe&&w()?d(WFe.Branches,{roots:u,...,children:m}):u.map(m)})
+    anchor: /(([\w$]+)=\(([\w$]+)\)=>([\w$]+)\(([\w$]+),\{node:\3,waiting:([\w$]+),onSelect:[^]*?\{className:([\w$]+)\.node,children:\[)(\4\([\w$]+,\{session:[\w$]+,onClick:\(\)=>([\w$]+)\(\{kind:"main"\}\)\}\))(?=,([\w$]+)\.length>0&&\4\("div",\{className:\7\.children,[^]*?function \5\(\{node:[\w$]+,waiting:[\w$]+,onSelect:[\w$]+\}\)\{return \4\("div",\{className:\7\.child,children:[\w$]+\("div",\{className:\7\.node,children:\[\4\(([\w$]+),\{agent:)/g,
+    replace: (_m, head, _draw, _b, jsx, _node, waiting, cls, row, select, tree, agentRow) =>
+      `${head}((__ccR)=>window.__ccUnder?window.__ccUnder(__ccR,${tree}.ccTasks,${jsx},${agentRow},${cls},${waiting},(__ccId)=>${select}({kind:"task",taskId:__ccId}),!0):__ccR)(${row})`,
   },
   {
     // ...each agent's row draws that agent's tasks below itself...
@@ -194,7 +235,8 @@ const PATCHES = [
     // since the panel forgets a task when it ends)...
     name: "task-card-rec",
     // {session:e,taskId:t,live:n,showOutput:i,onBack:o}){It();let r=K(n);Z(()=>{if(n!==void 0)r.current=n},[n]);let s=n??r.current,
-    anchor: /(\{session:[\w$]+,taskId:([\w$]+),live:([\w$]+),showOutput:[\w$]+,onBack:[\w$]+\}\)\{[\w$]+\(\);let ([\w$]+)=[\w$]+\(\3\);[\w$]+\(\(\)=>\{if\(\3!==void 0\)\4\.current=\3\},\[\3\]\);let [\w$]+=\3\?\?\4\.current)(,)/g,
+    // (2.1.341 copies the remembered one: let i=n??(a.current&&{...a.current,agentIds:[]}),)
+    anchor: /(\{session:[\w$]+,taskId:([\w$]+),live:([\w$]+),showOutput:[\w$]+,onBack:[\w$]+\}\)\{[\w$]+\(\);let ([\w$]+)=[\w$]+\(\3\);[\w$]+\(\(\)=>\{if\(\3!==void 0\)\4\.current=\3\},\[\3\]\);let [\w$]+=\3\?\?(?:\4\.current|\(\4\.current&&\{[^{}]*\}\)))(,)/g,
     replace: (_m, head, taskId, _live, _ref, tail) =>
       `${head}??(window.__ccTaskRec?window.__ccTaskRec(${taskId}):void 0)${tail}`,
   },
@@ -203,58 +245,55 @@ const PATCHES = [
     // the live output the card already has.
     name: "task-card-info",
     // k("div",{className:xi.meta,children:[_," · ",m(hNt,{task:s,endedAt:f})]}),i&&s.taskType==="local_bash"&&m(zae,{session:e,taskId:s.taskId,
-    anchor: /(\{className:([\w$]+)\.meta,children:\[[\w$]+," · ",[\w$]+\([\w$]+,\{task:([\w$]+),endedAt:[\w$]+\}\)\]\}\),)([\w$]+&&\3\.taskType==="local_bash"&&([\w$]+)\([\w$]+,\{session:([\w$]+),taskId:\3\.taskId,)/g,
-    replace: (_m, head, cls, task, rest, jsx, session) =>
-      `${head}(window.__ccTaskInfo?window.__ccTaskInfo(${session},${task},${jsx},${cls}):null),${rest}`,
+    // (2.1.341 escapes the dot, and in the new look shows a shell's command itself:
+    // ...children:[y," · ",d(zpe,{task:i,endedAt:h})]}),b()&&i.taskType==="local_bash"?d(ycn,{session:e,toolUseId:i.toolUseId}):null,o&&...
+    // There the helper leaves its own copy of the command out.)
+    anchor: /(\{className:([\w$]+)\.meta,children:\[[\w$]+," (?:·|\\u00b7) ",[\w$]+\([\w$]+,\{task:([\w$]+),endedAt:[\w$]+\}\)\]\}\),)((?:([\w$]+\(\))&&\3\.taskType==="local_bash"\?[\w$]+\([\w$]+,\{session:[\w$]+,toolUseId:\3\.toolUseId\}\):null,)?[\w$]+&&\3\.taskType==="local_bash"&&([\w$]+)\([\w$]+,\{session:([\w$]+),taskId:\3\.taskId,)/g,
+    replace: (_m, head, cls, task, rest, look, jsx, session) =>
+      `${head}(window.__ccTaskInfo?window.__ccTaskInfo(${session},${task},${jsx},${cls},${look ? `${look}&&${task}.taskType==="local_bash"` : "!1"}):null),${rest}`,
   },
   {
-    // Always show the context-usage ring in the input footer. Natively it hides until half the
-    // context is used. It still hides while the window size is unknown (no reply has finished
-    // in this session and the helper has none remembered), when the computed limit is zero or
-    // negative and the ring would read a false 0%.
+    // Always show the context-usage ring in the input footer. Natively it hides until the
+    // contextUsageThreshold setting (default 50%) is used. It still hides while the window size
+    // is unknown (no reply yet in this session and the helper has none remembered), when the
+    // computed limit is zero or negative and the ring would read a false 0%.
     name: "context-ring",
-    // let Y=J>0?Math.min($/J*100,100):0,Q=sb1!==null?sb1:Y,z=100-Q;if(sb1===null){if(J===0)return null;if(z>=50)return null}
-    // 2.1.318 dropped the override block: ...,r=100-o;if(t===0)return null;if(r>=50)return null;return
-    anchor: /if\(([\w$]+)===0\)return null;if\([\w$]+>=50\)return null([};])/g,
-    replace: (_m, limit, end) => `if(${limit}<=0)return null${end}`,
+    // function vle({usedTokens:e,contextWindow:t,threshold:n,...}){let s=t>0?Math.min(e/t*100,100):0;if(t===0||s<=n)return null;
+    // (Before 2.1.332: if(t===0)return null;if(r>=50)return null, with r the percentage left.)
+    anchor: /(let ([\w$]+)=([\w$]+)>0\?Math\.min\([\w$]+\/\3\*100,100\):0;)if\(\3===0\|\|\2<=[\w$]+\)return null;/g,
+    replace: (_m, head, _pct, limit) => `${head}if(${limit}<=0)return null;`,
   },
   {
-    // Measure the ring against the window auto-compact really uses. The panel only knows the
-    // model's own window, so with an autoCompactWindow setting it read far too low. The helper
-    // also stands in a remembered window until the session's first reply finishes, since the
-    // panel only learns it from a result frame and the ring hides without one.
+    // From 2.1.332 the panel measures the ring against the auto-compact point the CLI reports
+    // (contextGaugeFull), so an autoCompactWindow setting is honoured natively. It reads that
+    // point only once a live reply arrives, though, so in a new conversation, a resumed one, and
+    // every open one after a window reload the ring hid until a reply came in. The helper stands
+    // in the last point measured for the session (or any session) until then.
     name: "context-ring-window",
-    // m(iOt,{usedTokens:e.usageData.value.totalTokens,contextWindow:DPt(e.usageData.value.contextWindow,e.usageData.value.maxOutputTokens),
-    anchor: /(usedTokens:([\w$]+)\.usageData\.value\.totalTokens,contextWindow:)([\w$]+)\(\2\.usageData\.value\.contextWindow,\2\.usageData\.value\.maxOutputTokens\)/g,
-    replace: (_m, head, session, limit) =>
-      `${head}(window.__ccLimit?window.__ccLimit(${session},${limit}):${limit}(${session}.usageData.value.contextWindow,${session}.usageData.value.maxOutputTokens))`,
+    // u(vle,{usedTokens:e.usageData.value.totalTokens,contextWindow:e.contextGaugeFull.value,
+    anchor: /(usedTokens:([\w$]+)\.usageData\.value\.totalTokens,contextWindow:)\2\.contextGaugeFull\.value(?=,)/g,
+    replace: (_m, head, session) =>
+      `${head}(window.__ccGauge?window.__ccGauge(${session},${session}.contextGaugeFull.value):${session}.contextGaugeFull.value)`,
   },
   {
-    // Draw that ring to the real percentage. Natively it picks one of three fixed shapes
-    // (50/75/99% used), which only made sense while it hid below 50%: at 8% it drew half full.
-    // The helper returns the orange arc and the faint track; without it the native shapes stay.
+    // Draw that ring to the real percentage. From 2.1.332 the panel does so below 50% but still
+    // picks one of three fixed shapes (50/75/99% used) above it. The helper returns the orange
+    // arc and the faint track; without it the native shapes stay.
     name: "context-ring-arc",
-    // function nv0({percentage:$,className:J}){let Z=Qv5($),X=Yv5[Z];return w("svg",{...children:[X&&F("path",{d:X,...}),F("path",{d:Xv5[Z],stroke:"var(--app-claude-clay-button-orange)",
-    anchor: /(\{percentage:([\w$]+),className:[\w$]+\}\)\{let ([\w$]+)=[\w$]+\(\2\),([\w$]+)=[\w$]+\[\3\];)(return [\w$]+\("svg",[^;]*?d:)([\w$]+\[\3\])(,stroke:"var\(--app-claude-clay-button-orange\)")/g,
-    replace: (_m, head, pct, _key, track, mid, arc, tail) =>
-      `${head}let __ccR=window.__ccRing?window.__ccRing(${pct}):null;if(__ccR)${track}=__ccR.track;${mid}__ccR?__ccR.arc:${arc}${tail}`,
+    // function yle({percentage:e,className:t}){let n=bFe(e),o=e/100,[r,i]=e<50?[hle(0,o),hle(o+gle,1-gle)]:[yFe[n],vFe[n]];
+    anchor: /(\{percentage:([\w$]+),className:[\w$]+\}\)\{let [^;]*?,\[[\w$]+,[\w$]+\]=)(\2<50\?)/g,
+    replace: (_m, head, pct, native) =>
+      `${head}window.__ccRing?((__ccR)=>[__ccR.arc,__ccR.track])(window.__ccRing(${pct})):${native}`,
   },
   {
-    // Clicking the ring opens the "Context usage" dialog that /context opens, instead of
-    // compacting. The dialog's open flag lives in the chat component, which hands its setter
-    // to the slash-command wiring; this keeps a copy on window for the ring to call.
-    name: "context-ring-opener",
-    // openContextDialog:()=>e5(!0),
-    anchor: /openContextDialog:(\(\)=>[\w$]+\(!0\)),/g,
-    replace: (_m, open) => `openContextDialog:(window.__ccOpenContext=${open}),`,
-  },
-  {
-    // ...and the ring's click and hover text. Without the opener it still compacts.
+    // Clicking the ring opens the "Context usage" dialog, as /context does, instead of
+    // compacting. The panel has this from 2.1.334 but passes it only in the new look; this
+    // passes it in both. In the old look the dialog has no compact button; /compact still works.
     name: "context-ring-click",
-    // "aria-label":`${Math.round($)}% context used — click to compact`,onClick:J,...,hint:"Click to compact now."
-    anchor: /("aria-label":`\$\{Math\.round\([\w$]+\)\}% context used — )click to compact(`,onClick:)([\w$]+)(,[^;]*?hint:)"Click to compact now\."/g,
-    replace: (_m, label, onClick, compact, mid) =>
-      `${label}click for details${onClick}(e)=>window.__ccOpenContext?window.__ccOpenContext():${compact}(e)${mid}"Click for context usage details."`,
+    // ...w()?{onShowContextUsage:(V)=>xt(V??!0)}:void 0
+    // (2.1.340 names the handler first: Ie=ye((ee)=>Fo(ee??!0),[]),...,...b()?{onShowContextUsage:Ie}:void 0)
+    anchor: /\.\.\.[\w$]+\(\)\?(\{onShowContextUsage:(?:[\w$]+|\([\w$]+\)=>[\w$]+\([\w$]+\?\?!0\))\}):void 0/g,
+    replace: (_m, handler) => `...${handler}`,
   },
 ];
 
@@ -339,7 +378,9 @@ function patch(bundle) {
   let prepend = MARKER;
   const applied = [];
   for (const p of PATCHES) {
-    const found = [...out.matchAll(p.anchor)].length;
+    // An anchor can be worked out from the bundle (a name found in one place, matched in another).
+    const anchor = typeof p.anchor === "function" ? p.anchor(out) : p.anchor;
+    const found = anchor ? [...out.matchAll(anchor)].length : 0;
     const want = [].concat(p.count || 1);
     if (!want.includes(found)) {
       process.exitCode = 1;
@@ -347,7 +388,7 @@ function patch(bundle) {
       console.error(`SKIPPED      ${p.name}: expected exactly ${n} anchor${want.some((w) => w > 1) ? "s" : ""}, found ${found}; the bundle changed, this patch needs updating`);
       continue;
     }
-    out = out.replace(p.anchor, p.replace);
+    out = out.replace(anchor, p.replace);
     if (p.prepend && !prepend.includes(p.prepend)) prepend += p.prepend;
     applied.push(p.name);
   }
@@ -362,13 +403,19 @@ function patch(bundle) {
   }
 
   fs.writeFileSync(bundle, patched);
+  written++;
   console.log(`patched      ${bundle}  [${applied.join(", ") || "nothing applied"}]`);
 }
 
 const action = process.argv.includes("--revert") ? revert : patch;
+// Bundles written this run. A skipped patch still lets the others be written, so a failed run
+// can have changed something.
+let written = 0;
 bundles().forEach(action);
 if (!process.exitCode) {
   console.log("Reload each VS Code window (Developer: Reload Window) to pick up the change.");
+} else if (written) {
+  console.error("The patches listed after \"patched\" were applied; the ones marked SKIPPED were not. Fix them and run again.");
 } else {
   console.error("Nothing was changed. Fix the errors above and run again.");
 }

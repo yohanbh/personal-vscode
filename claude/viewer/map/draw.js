@@ -1,4 +1,4 @@
-// From lot-map 0.7.0 hooks/draw.ts, by viewer/build-map.js. Do not edit.
+// From lot-map 0.7.0 hooks/draw.ts, by claude/viewer/build-map.js. Do not edit.
 // How the board is drawn: one SVG, the agent in the centre and a station for each kind of work.
 // Nothing here touches the engine.
                                                        

@@ -1,11 +1,15 @@
 {
-  "name": "claude-subagent-viewer",
-  "displayName": "Claude Subagent Viewer",
-  "description": "Live view of Claude Code subagents, workflow agents included, read from their transcripts on disk.",
-  "version": "0.2.0",
+  "name": "personal-vscode",
+  "displayName": "Personal VS Code",
+  "description": "My own VS Code: its look, and the adjustments to Claude Code (panel patches and the live subagent viewer).",
+  "version": "0.1.0",
   "publisher": "yohanbh",
   "license": "MIT",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yohanbh/personal-vscode.git"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -64,6 +68,24 @@
           "when": "false"
         }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "key": "ctrl+1",
+        "command": "workbench.action.terminal.sendSequence",
+        "args": {
+          "text": "\u001b[49;5u"
+        },
+        "when": "terminalFocus && claudeMap.agentMapFocused"
+      },
+      {
+        "key": "ctrl+2",
+        "command": "workbench.action.terminal.sendSequence",
+        "args": {
+          "text": "\u001b[50;5u"
+        },
+        "when": "terminalFocus && claudeMap.agentMapFocused"
+      }
+    ]
   }
 }

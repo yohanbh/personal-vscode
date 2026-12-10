@@ -1,4 +1,4 @@
-// From lot-map 0.7.0 hooks/palette.ts, by viewer/build-map.js. Do not edit.
+// From lot-map 0.7.0 hooks/palette.ts, by claude/viewer/build-map.js. Do not edit.
 // The map's colors: the dark and the light palette, the rules that turn one into the other, and the names a person writes for them.
 
                        

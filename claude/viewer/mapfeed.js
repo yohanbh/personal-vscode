@@ -2,7 +2,7 @@
 // main loop and subagents, turned into small events. map/view.js replays them into lot-map's board.
 // Runs in the worker (see worker.js), next to scan.js, and like it only reads.
 //
-// Run it on its own to see the events of the newest session:  node viewer/mapfeed.js
+// Run it on its own to see the events of the newest session:  node claude/viewer/mapfeed.js
 
 const fs = require("fs");
 const path = require("path");
