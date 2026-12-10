@@ -1,7 +1,7 @@
 {
   "name": "personal-vscode",
   "displayName": "Personal VS Code",
-  "description": "My own VS Code: its look, and the adjustments to Claude Code (panel patches and the live subagent viewer).",
+  "description": "My own VS Code: its look, and the adjustments to Claude Code (panel patches and the Claude maps).",
   "version": "0.1.0",
   "publisher": "yohanbh",
   "license": "MIT",
@@ -15,28 +15,14 @@
   },
   "main": "./extension.js",
   "contributes": {
-    "views": {
-      "explorer": [
-        {
-          "id": "claudeSubagents",
-          "name": "Claude Subagents"
-        }
-      ]
-    },
     "commands": [
       {
-        "command": "claudeSubagents.open",
-        "title": "Open Subagent Transcript"
-      },
-      {
         "command": "claudeMap.popOut",
-        "title": "Claude: Pop Out Map",
-        "icon": "$(type-hierarchy)"
+        "title": "Claude: Pop Out Map"
       },
       {
         "command": "claudeMap.agentMap",
-        "title": "Claude: Open Agent Map",
-        "icon": "$(terminal)"
+        "title": "Claude: Open Agent Map"
       }
     ],
     "configuration": {
@@ -48,26 +34,6 @@
           "description": "The context window, in tokens, that the popped-out map's context ring is measured against. Transcripts do not record it."
         }
       }
-    },
-    "menus": {
-      "view/title": [
-        {
-          "command": "claudeMap.popOut",
-          "when": "view == claudeSubagents",
-          "group": "navigation"
-        },
-        {
-          "command": "claudeMap.agentMap",
-          "when": "view == claudeSubagents",
-          "group": "navigation"
-        }
-      ],
-      "commandPalette": [
-        {
-          "command": "claudeSubagents.open",
-          "when": "false"
-        }
-      ]
     },
     "keybindings": [
       {

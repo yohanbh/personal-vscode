@@ -7,7 +7,7 @@ to Claude Code.
 | --- | --- |
 | `extension.js`, `package.json` | The extension. `extension.js` starts each part. |
 | `claude/patch-panel.js`, `claude/panel-helper.js` | Patches to the Claude Code panel (below). |
-| `claude/viewer/` | The live subagent viewer and pop-out maps (below). Runs inside the extension. |
+| `claude/viewer/` | The Claude maps (below). Runs inside the extension. |
 | `tests/` | `node --test tests/panel-task-tree.test.js` |
 
 The look of VS Code itself (theme, icons, fonts, layout) comes next.
@@ -130,50 +130,27 @@ call: the chat's own rows for the main agent, the subagent's transcript otherwis
 workflow agent's task is matched by finding the call in the transcripts of the workflow
 agents running when it started. Lookups run only while the map or a task card is open.
 
-## Subagent viewer
+## Claude maps
 
-`claude/viewer/` is the part of the extension that adds a **Claude Subagents** view to
-the Explorer. It shows every subagent of the recent Claude Code sessions, including the
-agents of Workflow-tool runs (ultracode, dynamic workflows), which the panel never shows.
+`claude/viewer/` is the part of the extension that opens two views of Claude Code's agents,
+each in a window of its own. Both are in the Command Palette.
 
-- A tree of session → workflow run → phase → agent, with plain Agent-tool subagents
-  alongside the runs. Each agent shows its state, elapsed time, tokens and last tool,
-  updated every second while anything runs.
-- Clicking an agent opens its transcript in a tab that follows along live: prompt, the
-  agent's text, and each tool call with its input and result. Images are left out.
-
-**Pop out the map.** `Claude: Pop Out Map` (or the button on the Claude Subagents view)
-opens [lot-map](https://github.com/alexeyw/lot-map)'s live map of the newest session in a
-window of its own, for a second monitor. It is drawn by lot-map's own code, copied into
-`claude/viewer/map/` by `node claude/viewer/build-map.js <lot-map checkout>`, and fed from the
-transcripts instead of the plugin's hooks. So it lacks what only hooks see: a hook's
+**Pop out the map.** `Claude: Pop Out Map` opens [lot-map](https://github.com/alexeyw/lot-map)'s
+live map of the newest session, for a second monitor. It is drawn by lot-map's own code,
+copied into `claude/viewer/map/` by `node claude/viewer/build-map.js <lot-map checkout>`, and fed
+from the transcripts instead of the plugin's hooks. So it lacks what only hooks see: a hook's
 refusal is read from the refused call's error, and the context ring is the latest
 request's size over `claudeMap.contextWindow` (default 500k tokens). When another session
 becomes the newest, the map moves to it once the one shown has been quiet for 15 s (it
 looks every 10 s, so within about 25 s).
 
-**Agent map.** `Claude: Open Agent Map` (the other button on the view) opens
-[agent map](https://github.com/yohanbh/agentmap), a terminal version that covers every
-session at once, in a window of its own. Install it from that repo first.
-
-Drag the view next to the Claude panel to watch both. From WSL it reads the WSL and the
-Windows transcripts; on Windows it reads the Windows ones and those of running WSL distros.
-
 It patches nothing: it only reads the transcripts under `~/.claude/projects`, so Claude
-Code updates do not drop it. It reads them in a worker thread, so a slow `/mnt/c` never
-stalls the extension host the Claude panel shares. `node claude/viewer/scan.js` prints the same
-index in the terminal.
+Code updates do not drop it. It reads them in a worker thread, so slow reads never stall
+the extension host the Claude panel shares. `node claude/viewer/mapfeed.js` prints the
+newest session's events in the terminal.
 
-**What it covers.** Sessions whose transcript changed in the last 12 hours, newest 8.
-Figures for a running agent come from its transcript and match the run summary Claude
-writes when a run ends. Tokens are the size of the agent's latest request, as in that
-summary. An agent with no sign of finishing and no writes for 15 minutes shows as
-inactive, because an interrupted agent leaves no marker.
-
-**Next to the panel's Agent map.** The panel's **Agent map** (the agents pill in the
-input footer) lists Agent-tool subagents, and with the patches above, workflow agents too.
-This view also covers other sessions, runs from before the panel was opened, and agents'
-tool calls in full.
+**Agent map.** `Claude: Open Agent Map` opens [agent map](https://github.com/yohanbh/agentmap),
+a terminal version that covers every session at once. Install it from that repo first.
 
 ## License
 
