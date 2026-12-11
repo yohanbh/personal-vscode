@@ -6,3 +6,5 @@ docs/**
 claude/viewer/build-map.js
 claude/HANDOFF-subagent-viewer.md
 claude/PROMO.md
+looks/fetch-fonts.js
+looks/make-themes.js

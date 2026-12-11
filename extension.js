@@ -1,10 +1,14 @@
 // personal-vscode: my VS Code in one extension. Each part lives in its own folder and is
 // turned on here; one part failing to start must not stop the others.
 //
-//   claude/   Claude Code adjustments: the live subagent viewer (claude/viewer) runs here;
+//   looks/    four switchable looks: themes plus the shapes and fonts install.js puts into VS Code.
+//   claude/   Claude Code adjustments: the Claude maps (claude/viewer) run here;
 //             the panel patches (claude/patch-panel.js) are applied by the patch watcher.
 
-const parts = [["claude viewer", () => require("./claude/viewer/extension")]];
+const parts = [
+  ["looks", () => require("./looks/looks")],
+  ["claude viewer", () => require("./claude/viewer/extension")],
+];
 
 function activate(context) {
   for (const [name, load] of parts) {

@@ -1,8 +1,8 @@
 {
   "name": "personal-vscode",
   "displayName": "Personal VS Code",
-  "description": "My own VS Code: its look, and the adjustments to Claude Code (panel patches and the Claude maps).",
-  "version": "0.1.0",
+  "description": "My own VS Code: four switchable looks, and the adjustments to Claude Code (panel patches and the Claude maps).",
+  "version": "0.2.0",
   "publisher": "yohanbh",
   "license": "MIT",
   "private": true,
@@ -16,6 +16,14 @@
   "main": "./extension.js",
   "contributes": {
     "commands": [
+      {
+        "command": "personalVscode.switchLook",
+        "title": "Personal: Switch Look"
+      },
+      {
+        "command": "personalVscode.removeLooks",
+        "title": "Personal: Remove Looks from VS Code"
+      },
       {
         "command": "claudeMap.popOut",
         "title": "Claude: Pop Out Map"
@@ -52,6 +60,31 @@
         },
         "when": "terminalFocus && claudeMap.agentMapFocused"
       }
+    ],
+    "themes": [
+      {
+        "label": "Look: Console",
+        "uiTheme": "vs-dark",
+        "path": "./looks/themes/console.json"
+      },
+      {
+        "label": "Look: Pixel",
+        "uiTheme": "vs-dark",
+        "path": "./looks/themes/pixel.json"
+      },
+      {
+        "label": "Look: Glass",
+        "uiTheme": "vs-dark",
+        "path": "./looks/themes/glass.json"
+      },
+      {
+        "label": "Look: Cyberdeck",
+        "uiTheme": "vs-dark",
+        "path": "./looks/themes/cyberdeck.json"
+      }
     ]
-  }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ]
 }

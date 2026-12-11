@@ -1,0 +1,89 @@
+/* Console: the window as one text-mode program. Thin frames with the title cut into the top
+   line, monospace everywhere, inverted selection, a bracketed status bar.
+   Colours come from looks/themes/console.json; these rules only shape things. */
+.monaco-workbench.yohanbh-personal-vscode-looks-themes-console-json:is(*, #pv) {
+  --pv-line: #3a4a3f;
+  --pv-hi: #ace1a1;
+  --pv-bg: #0f1411;
+  --pv-dim: #8b9c8d;
+  --pv-amber: #e3c47b;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Modern UI's rounded cards become square frames. */
+  & .part.sidebar, & .part.editor, & .part.auxiliarybar, & .part.panel {
+    border-radius: 0 !important;
+    border-color: var(--pv-line) !important;
+  }
+  & .part.editor { border-color: var(--pv-hi) !important; }
+  & .webview-overlay-content { border-radius: 0 !important; }
+
+  /* The sidebar's own heading ("EXPLORER") as a frame title cut into the top line. */
+  & .part.sidebar > .composite.title {
+    height: 22px !important;
+    & .title-label h2 { text-transform: lowercase; font-weight: 400; color: var(--pv-dim); }
+    & .title-label h2::before { content: "┤ "; color: var(--pv-line); }
+    & .title-label h2::after { content: " ├"; color: var(--pv-line); }
+  }
+
+  /* Each section (the folder, Outline, Timeline) gets a frame whose top line runs through its
+     header; the header's text sits on the background, so it cuts the line. */
+  & .part.sidebar .pane {
+    position: relative;
+    &::before {
+      content: ""; position: absolute; inset: 13px 6px 2px; pointer-events: none;
+      border: 1px solid var(--pv-line);
+    }
+  }
+  & .part.sidebar .pane-header {
+    background: transparent !important; border-radius: 0 !important;
+    & h3.title {
+      position: relative; z-index: 1; background: var(--pv-bg); padding: 0 6px; margin-left: 2px;
+      text-transform: lowercase; font-weight: 600; font-size: 12px;
+    }
+    & .codicon { position: relative; z-index: 1; background: var(--pv-bg); }
+  }
+
+  /* The tree: inverted selection, square rows. */
+  & .monaco-list-row { border-radius: 0 !important; }
+  & .monaco-list .monaco-list-row.selected { font-weight: 600; }
+  & .monaco-tl-indent > .indent-guide { border-left-style: dotted; }
+
+  /* Tabs read as "┤ name ├" labels on the editor frame's top line. */
+  & .tabs-container .tab {
+    border-radius: 0 !important; background: transparent !important;
+    & .label-name::before { content: "┤ "; color: var(--pv-line); }
+    & .label-name::after { content: " ├"; color: var(--pv-line); }
+    &.active .label-name { color: var(--pv-hi); font-weight: 600; }
+    &.active .label-name::before, &.active .label-name::after { color: var(--pv-hi); }
+  }
+  & .tab .tab-border-top-container, & .tab .tab-border-bottom-container { display: none !important; }
+  & .editor-group-container > .title { box-shadow: inset 0 -1px 0 var(--pv-line); }
+  & .editor-group-container.active > .title { box-shadow: inset 0 -1px 0 var(--pv-hi); }
+  & .editor-group-container + .editor-group-container, & .split-view-view + .split-view-view > .editor-group-container {
+    box-shadow: inset 1px 0 0 var(--pv-line);
+  }
+
+  /* Command centre: "── personal_vscode ──". */
+  & .command-center .command-center-center {
+    border-radius: 0 !important; background: transparent !important; border-color: transparent !important;
+    & .search-label::before { content: "── "; color: var(--pv-line); }
+    & .search-label::after { content: " ──"; color: var(--pv-line); }
+  }
+
+  /* Status bar: items as reverse-video blocks and bracketed fields. */
+  & .part.statusbar {
+    box-shadow: inset 0 1px 0 var(--pv-line) !important;
+    & .statusbar-item { border-radius: 0 !important; }
+    & .statusbar-item-label { border-radius: 0 !important; }
+    & [id="status.scm.0"] > .statusbar-item-label { background: var(--pv-hi); color: var(--pv-bg) !important; font-weight: 600; }
+    & [id="status.scm.0"] .codicon { color: var(--pv-bg) !important; }
+    & .statusbar-item.right .statusbar-item-label::before { content: "["; color: var(--pv-line); margin-right: 2px; }
+    & .statusbar-item.right .statusbar-item-label::after { content: "]"; color: var(--pv-line); margin-left: 2px; }
+  }
+
+  /* Pop-ups keep the square, ruled look. */
+  & .quick-input-widget, & .monaco-menu-container, & .notification-toast, & .editor-widget, & .suggest-widget, & .monaco-hover {
+    border-radius: 0 !important;
+  }
+  & .quick-input-widget { box-shadow: 0 0 0 1px var(--pv-hi), 0 12px 32px #000a !important; }
+}

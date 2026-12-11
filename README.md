@@ -6,18 +6,52 @@ to Claude Code.
 | Folder | What it is |
 | --- | --- |
 | `extension.js`, `package.json` | The extension. `extension.js` starts each part. |
+| `looks/` | Four switchable looks (below): colour themes, plus shapes and fonts put into VS Code. |
 | `claude/patch-panel.js`, `claude/panel-helper.js` | Patches to the Claude Code panel (below). |
 | `claude/viewer/` | The Claude maps (below). Runs inside the extension. |
 | `tests/` | `node --test tests/panel-task-tree.test.js` |
-
-The look of VS Code itself (theme, icons, fonts, layout) comes next.
 
 Install or update the extension:
 
 ```sh
 npx @vscode/vsce package --no-dependencies --skip-license
-code --install-extension personal-vscode-0.1.0.vsix
+code --install-extension personal-vscode-0.2.0.vsix
 ```
+
+## Looks
+
+Four looks to switch between with **Personal: Switch Look** (Command Palette), or by picking
+one of the `Look:` themes in the ordinary theme picker:
+
+| Look | What it changes |
+| --- | --- |
+| Console | Thin frames with titles cut into the line, monospace everywhere, inverted selection, a bracketed status bar |
+| Pixel | Pixel fonts, notched pixel-art frames, a dithered tab strip, square status slots |
+| Glass | A wallpaper behind the window, frosted rounded panes over it, the status bar as floating pills |
+| Cyberdeck | A grid, corner brackets, `NAV // EXPLORER`-style labels, angled status compartments, scanlines |
+
+**How it works.** A colour theme can only set colours, so each look is a theme
+(`looks/themes/`, written by `node looks/make-themes.js`) plus rules in `looks/css/`.
+`looks/install.js` copies those rules, the fonts and the wallpaper into VS Code's own folder
+and links them from `workbench.html`. Every rule is scoped to its theme's class on the window,
+so nothing changes unless a look is active, and switching is instant. Switching also sets the
+editor and terminal font; the fonts from before the first look come back with **Off**.
+
+**VS Code's checksum.** VS Code checks `workbench.html` against `product.json` and would
+call the installation corrupt, so the installer updates that checksum too. VS Code reads it
+only at startup: after the first install, close and reopen VS Code rather than reloading.
+
+**After a VS Code update** the files are replaced; the extension notices at startup while a
+look is in use and installs them again. `node looks/install.js --status` reports the state,
+`--restore` (or **Personal: Remove Looks from VS Code**) puts VS Code's files back.
+
+**Fonts.** IBM Plex Mono, Pixelify Sans, Silkscreen, Departure Mono, Inter, JetBrains Mono and
+Oxanium, all under the SIL Open Font License (`looks/fonts/OFL.txt`), fetched by
+`node looks/fetch-fonts.js`.
+
+**Not yet.** The Claude chat takes each look's colours but not its shapes or fonts; it is a
+separate page inside VS Code that these rules do not reach. The Glass wallpaper is
+`looks/wallpaper/glass.svg`.
 
 ## Claude Code panel patches
 

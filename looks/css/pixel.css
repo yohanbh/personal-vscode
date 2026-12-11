@@ -1,0 +1,97 @@
+/* Pixel: a game HUD. Pixel fonts, notched pixel-art frames, dithered strips, square status
+   slots. Colours come from looks/themes/pixel.json; these rules only shape things. */
+.monaco-workbench.yohanbh-personal-vscode-looks-themes-pixel-json:is(*, #pv) {
+  --pv-bg: #141c1a;
+  --pv-tile: #1d2925;
+  --pv-edge: #273631;
+  --pv-lime: #abb764;
+  --pv-coral: #e79969;
+  --pv-pale: #d4deb8;
+  --pv-dim: #8fa08a;
+  --px: 3px;
+  font-family: "Pixelify Sans", system-ui, sans-serif;
+  /* A 2x2 checker between the panes. */
+  background-color: var(--pv-bg);
+  background-image: conic-gradient(#1a2421 25%, transparent 0 50%, #1a2421 0 75%, transparent 0);
+  background-size: 4px 4px;
+
+  & .part.titlebar, & .part.statusbar { background: transparent !important; }
+  & .part.sidebar, & .part.editor {
+    position: relative;
+    border-radius: 0 !important;
+    border-color: transparent !important;
+  }
+  & .part.sidebar::before { display: none !important; }
+  /* The notched frame: four edge bars that stop short of the corners, the corners in the
+     window's colour, and one inner pixel per corner for the step. */
+  & .part.sidebar::after, & .part.editor::after {
+    content: "" !important; position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important;
+    pointer-events: none; z-index: 10;
+    --pf: #3d5249;
+    background:
+      linear-gradient(var(--pf), var(--pf)) var(--px) 0 / calc(100% - 2 * var(--px)) var(--px) no-repeat,
+      linear-gradient(var(--pf), var(--pf)) var(--px) 100% / calc(100% - 2 * var(--px)) var(--px) no-repeat,
+      linear-gradient(var(--pf), var(--pf)) 0 var(--px) / var(--px) calc(100% - 2 * var(--px)) no-repeat,
+      linear-gradient(var(--pf), var(--pf)) 100% var(--px) / var(--px) calc(100% - 2 * var(--px)) no-repeat,
+      linear-gradient(var(--pf), var(--pf)) var(--px) var(--px) / var(--px) var(--px) no-repeat,
+      linear-gradient(var(--pf), var(--pf)) calc(100% - var(--px)) var(--px) / var(--px) var(--px) no-repeat,
+      linear-gradient(var(--pf), var(--pf)) var(--px) calc(100% - var(--px)) / var(--px) var(--px) no-repeat,
+      linear-gradient(var(--pf), var(--pf)) calc(100% - var(--px)) calc(100% - var(--px)) / var(--px) var(--px) no-repeat,
+      linear-gradient(var(--pv-bg), var(--pv-bg)) 0 0 / var(--px) var(--px) no-repeat,
+      linear-gradient(var(--pv-bg), var(--pv-bg)) 100% 0 / var(--px) var(--px) no-repeat,
+      linear-gradient(var(--pv-bg), var(--pv-bg)) 0 100% / var(--px) var(--px) no-repeat,
+      linear-gradient(var(--pv-bg), var(--pv-bg)) 100% 100% / var(--px) var(--px) no-repeat !important;
+  }
+  & .part.editor::after { --pf: var(--pv-lime); }
+  & .webview-overlay-content { border-radius: 0 !important; }
+
+  /* Headings in the blocky caps face. */
+  & .part.sidebar > .composite.title .title-label h2,
+  & .pane-header h3.title {
+    font-family: "Silkscreen", monospace; font-size: 11px; font-weight: 400; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--pv-lime);
+  }
+  & .pane-header { background: transparent !important; border-radius: 0 !important; }
+  & .monaco-list-row { border-radius: 0 !important; }
+  & .monaco-list .monaco-list-row.selected {
+    box-shadow: inset 2px 0 0 var(--pv-lime), inset -2px 0 0 var(--pv-lime);
+  }
+
+  /* Tabs: square slots on a dithered strip. */
+  & .editor-group-container > .title {
+    background-color: var(--pv-tile) !important;
+    background-image: conic-gradient(var(--pv-bg) 25%, transparent 0 50%, var(--pv-bg) 0 75%, transparent 0);
+    background-size: 4px 4px;
+  }
+  & .tabs-container .tab {
+    border-radius: 0 !important; margin-top: 4px !important; height: calc(100% - 4px) !important;
+    & .label-name { font-family: "Silkscreen", monospace; font-size: 11px; text-transform: uppercase; }
+    &.active { background: var(--pv-bg) !important; }
+    &:not(.active) { background: var(--pv-tile) !important; }
+  }
+  & .tab .tab-border-top-container, & .tab .tab-border-bottom-container { display: none !important; }
+
+  /* Command centre: a label plate. */
+  & .command-center .command-center-center {
+    border-radius: 0 !important; background: var(--pv-tile) !important; border-color: var(--pv-edge) !important;
+    font-family: "Silkscreen", monospace; text-transform: uppercase; font-size: 11px;
+  }
+
+  /* Status bar: each item in its own square slot. */
+  & .part.statusbar {
+    box-shadow: none !important; font-family: "Silkscreen", monospace; font-size: 10px; text-transform: uppercase;
+    & .statusbar-item { margin: 0 4px !important; }
+    & .statusbar-item-label {
+      border-radius: 0 !important; background: var(--pv-edge); color: var(--pv-pale) !important; padding: 0 8px !important;
+      box-shadow: 0 -2px 0 var(--pv-edge), 0 2px 0 var(--pv-edge);
+      height: 18px !important; margin-top: 3px;
+    }
+    & [id="Anthropic.claude-code"] .statusbar-item-label { background: var(--pv-lime); box-shadow: 0 -2px 0 var(--pv-lime), 0 2px 0 var(--pv-lime); color: var(--pv-bg) !important; }
+    & [id="Anthropic.claude-code"] .codicon { color: var(--pv-bg) !important; }
+  }
+
+  & .quick-input-widget, & .monaco-menu-container, & .notification-toast, & .editor-widget, & .suggest-widget, & .monaco-hover {
+    border-radius: 0 !important;
+  }
+  & .quick-input-widget { box-shadow: 0 0 0 3px var(--pv-lime), 0 12px 32px #000a !important; }
+}

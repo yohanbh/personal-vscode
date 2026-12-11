@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <!-- The Glass look's wallpaper: dusk over layered hills. Replace with any picture named glass.* -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1f33"/><stop offset="0.45" stop-color="#2b5876"/><stop offset="0.74" stop-color="#c98b6b"/><stop offset="1" stop-color="#e9b38a"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe3c2"/><stop offset="0.5" stop-color="#ffc996" stop-opacity="0.55"/><stop offset="1" stop-color="#ffb37a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1320" cy="640" r="280" fill="url(#sun)"/>
+  <circle cx="1320" cy="640" r="92" fill="#fff0dc"/>
+  <path d="M0 700 L210 580 L375 648 L585 486 L780 634 L975 540 L1170 675 L1395 553 L1620 648 L1770 567 L1920 621 L1920 1080 L0 1080 Z" fill="#35586d"/>
+  <path d="M0 810 L255 702 L495 796 L705 688 L960 810 L1200 729 L1440 823 L1680 736 L1920 810 L1920 1080 L0 1080 Z" fill="#1f3b4d"/>
+  <path d="M0 931 L315 850 L630 945 L900 877 L1230 958 L1545 891 L1920 945 L1920 1080 L0 1080 Z" fill="#11232f"/>
+  <g fill="#ffffff" opacity="0.7">
+    <circle cx="180" cy="80" r="1.6"/><circle cx="465" cy="160" r="1.3"/><circle cx="780" cy="54" r="1.9"/><circle cx="1050" cy="200" r="1.3"/>
+    <circle cx="1515" cy="94" r="1.6"/><circle cx="1785" cy="188" r="1.3"/><circle cx="1860" cy="54" r="1.7"/><circle cx="330" cy="260" r="1.1"/>
+  </g>
+</svg>

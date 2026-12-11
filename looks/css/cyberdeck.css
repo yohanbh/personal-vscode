@@ -1,0 +1,105 @@
+/* Cyberdeck: a sci-fi instrument panel. A grid behind everything, corner brackets on each
+   panel, labelled sections, glow on the active panel, angled status compartments, scanlines.
+   Colours come from looks/themes/cyberdeck.json; these rules only shape things. */
+.monaco-workbench.yohanbh-personal-vscode-looks-themes-cyberdeck-json:is(*, #pv) {
+  --pv-bg: #0a131b;
+  --pv-frame: #264a54;
+  --pv-cy: #6fe2de;
+  --pv-alert: #f0915c;
+  --pv-dim: #7193a0;
+  --pv-br: #3d6f7c;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  background-color: var(--pv-bg) !important;
+  background-image:
+    linear-gradient(rgba(111, 226, 222, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(111, 226, 222, 0.05) 1px, transparent 1px) !important;
+  background-size: 24px 24px !important;
+
+  /* Scanlines over the whole window, too faint to get in the way of reading. */
+  &::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 30;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 2px, rgba(0, 0, 0, 0.13) 3px);
+  }
+
+  & .part.titlebar, & .part.statusbar { background: transparent !important; box-shadow: none !important; }
+  & .part.sidebar, & .part.editor {
+    position: relative;
+    border-radius: 0 !important;
+    border-color: var(--pv-frame) !important;
+  }
+  & .part.editor { border-color: rgba(111, 226, 222, 0.5) !important; }
+  & .part.sidebar::before { display: none !important; }
+  /* Corner brackets: an L at each corner, cyan on the active (editor) panel, with a soft glow. */
+  & .part.sidebar::after, & .part.editor::after {
+    content: "" !important; position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important;
+    pointer-events: none; z-index: 10;
+    --b: var(--pv-br); --l: 14px; --t: 2px;
+    background:
+      linear-gradient(var(--b), var(--b)) 0 0 / var(--l) var(--t) no-repeat,
+      linear-gradient(var(--b), var(--b)) 0 0 / var(--t) var(--l) no-repeat,
+      linear-gradient(var(--b), var(--b)) 100% 0 / var(--l) var(--t) no-repeat,
+      linear-gradient(var(--b), var(--b)) 100% 0 / var(--t) var(--l) no-repeat,
+      linear-gradient(var(--b), var(--b)) 0 100% / var(--l) var(--t) no-repeat,
+      linear-gradient(var(--b), var(--b)) 0 100% / var(--t) var(--l) no-repeat,
+      linear-gradient(var(--b), var(--b)) 100% 100% / var(--l) var(--t) no-repeat,
+      linear-gradient(var(--b), var(--b)) 100% 100% / var(--t) var(--l) no-repeat !important;
+  }
+  & .part.editor::after { --b: var(--pv-cy); box-shadow: inset 0 0 28px rgba(111, 226, 222, 0.07); }
+  & .webview-overlay-content { border-radius: 0 !important; }
+
+  /* Section labels: "SYS // EXPLORER", "NAV // personal_vscode", "LOG // TIMELINE". */
+  & .part.sidebar > .composite.title .title-label h2,
+  & .pane-header h3.title,
+  & .tabs-container .tab .label-name,
+  & .part.statusbar {
+    font-family: "Oxanium", sans-serif; text-transform: uppercase; letter-spacing: 0.14em;
+  }
+  & .part.sidebar > .composite.title .title-label h2 { font-size: 11px; color: var(--pv-dim); }
+  & .part.sidebar > .composite.title .title-label h2::before { content: "SYS // "; color: var(--pv-cy); }
+  & .pane-header { background: transparent !important; border-radius: 0 !important; box-shadow: inset 0 -1px 0 var(--pv-frame); }
+  & .pane-header h3.title { font-size: 11px; }
+  & .pane:has(.explorer-folders-view) .pane-header h3.title::before { content: "NAV // "; color: var(--pv-cy); }
+  & .pane-header.timeline-view h3.title::before { content: "LOG // "; color: var(--pv-cy); }
+  & .pane:not(:has(.explorer-folders-view)) .pane-header:not(.timeline-view) h3.title::before { content: "IDX // "; color: var(--pv-cy); }
+
+  & .monaco-list-row { border-radius: 0 !important; }
+  & .monaco-list .monaco-list-row.selected {
+    background-image: linear-gradient(90deg, rgba(111, 226, 222, 0.2), transparent) !important;
+    box-shadow: inset 2px 0 0 var(--pv-cy);
+  }
+
+  /* Tabs: uppercase labels, the active one underlined in cyan with a glow. */
+  & .editor-group-container > .title { box-shadow: inset 0 -1px 0 var(--pv-frame); }
+  & .tabs-container .tab {
+    border-radius: 0 !important; background: transparent !important;
+    & .label-name { font-size: 11px; }
+    &.active { box-shadow: inset 0 -2px 0 var(--pv-cy), 0 6px 14px -8px var(--pv-cy); }
+    &.active .label-name { color: var(--pv-cy); }
+  }
+  & .tab .tab-border-top-container, & .tab .tab-border-bottom-container { display: none !important; }
+
+  & .command-center .command-center-center {
+    border-radius: 0 !important; background: transparent !important; border-color: var(--pv-frame) !important;
+    font-family: "Oxanium", sans-serif; text-transform: uppercase; letter-spacing: 0.16em; font-size: 11px;
+    & .search-label::before { content: "◢ "; color: var(--pv-cy); }
+    & .search-label::after { content: " ◣"; color: var(--pv-cy); }
+  }
+
+  /* Status bar: angled compartments; Claude Code lit up in cyan. */
+  & .part.statusbar {
+    font-size: 10.5px;
+    & .statusbar-item { margin: 0 2px !important; }
+    & .statusbar-item-label {
+      border-radius: 0 !important; background: var(--pv-frame); padding: 0 12px !important; height: 20px !important; margin-top: 2px;
+      clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    }
+    & [id="Anthropic.claude-code"] .statusbar-item-label { background: var(--pv-cy); color: var(--pv-bg) !important; }
+    & [id="Anthropic.claude-code"] .codicon { color: var(--pv-bg) !important; }
+  }
+
+  & .quick-input-widget, & .monaco-menu-container, & .notification-toast, & .editor-widget, & .suggest-widget, & .monaco-hover {
+    border-radius: 0 !important;
+  }
+  & .quick-input-widget { box-shadow: 0 0 0 1px var(--pv-cy), 0 0 24px rgba(111, 226, 222, 0.25), 0 12px 32px #000a !important; }
+}

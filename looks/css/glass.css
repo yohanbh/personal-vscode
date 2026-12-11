@@ -1,0 +1,77 @@
+/* Glass: one wallpaper behind the whole window, every pane rounded frosted glass over it, the
+   status bar as floating glass pills. The theme (looks/themes/glass.json) makes the panes
+   see-through; these rules add the wallpaper, the blur and the shapes. */
+.monaco-workbench.yohanbh-personal-vscode-looks-themes-glass-json:is(*, #pv) {
+  --pv-glass: rgba(16, 32, 46, 0.42);
+  --pv-edge: rgba(255, 255, 255, 0.14);
+  --pv-shine: rgba(255, 255, 255, 0.2);
+  --pv-warm: #f2b98d;
+  --pv-blur: blur(24px) saturate(160%);
+  font-family: "Inter", system-ui, sans-serif;
+  background: #0d1f33 url("wallpaper/glass.svg") center / cover no-repeat !important;
+
+  /* VS Code paints its layout grid opaque; clear it so the wallpaper shows between the panes. */
+  & .monaco-grid-view { background: transparent !important; }
+  & .part.titlebar, & .part.statusbar, & .part.titlebar .titlebar-container { background: transparent !important; box-shadow: none !important; }
+
+  & .part.sidebar, & .part.editor {
+    position: relative;
+    border-radius: 16px !important;
+    border-color: var(--pv-edge) !important;
+    backdrop-filter: var(--pv-blur);
+  }
+  /* One tint per pane: the layers inside each pane would otherwise each add the theme's
+     see-through colour again and stack up to nearly opaque. */
+  & .part.sidebar { background: rgba(16, 32, 46, 0.4) !important; }
+  & .part.editor { background: rgba(10, 22, 34, 0.5) !important; }
+  & .part.sidebar :is(.content, .pane, .pane-body, .monaco-list, .monaco-list-rows),
+  & .part.editor :is(.content, .editor-group-container, .editor-container, .monaco-editor, .monaco-editor-background, .margin) {
+    background-color: transparent !important;
+  }
+  & .part.sidebar::before { display: none !important; }
+  /* The bright top edge of each pane. */
+  & .part.sidebar::after, & .part.editor::after {
+    content: "" !important; position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important;
+    pointer-events: none; z-index: 10; border-radius: inherit;
+    background: none !important;
+    box-shadow: inset 0 1px 0 var(--pv-shine), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+  & .part.editor > .content { border-radius: 15px !important; background: transparent !important; }
+  & .webview-overlay-content { border-radius: 0 0 15px 15px !important; }
+
+  & .pane-header { background: transparent !important; }
+  & .pane-header h3.title, & .part.sidebar > .composite.title .title-label h2 {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  & .monaco-list-row { border-radius: 8px !important; }
+  & .monaco-list .monaco-list-row.selected { box-shadow: inset 0 0 0 1px rgba(168, 213, 231, 0.35); }
+
+  /* Tabs as small glass capsules. */
+  & .editor-group-container > .title { background: transparent !important; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07); }
+  & .tabs-container .tab {
+    border-radius: 999px !important; margin: 4px 2px !important; height: calc(100% - 8px) !important;
+    &.active { background: rgba(255, 255, 255, 0.1) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15); }
+  }
+  & .tab .tab-border-top-container, & .tab .tab-border-bottom-container { display: none !important; }
+
+  /* Command centre and status bar as floating glass pills. */
+  & .command-center .command-center-center {
+    border-radius: 999px !important; background: var(--pv-glass) !important; border-color: var(--pv-edge) !important;
+    backdrop-filter: var(--pv-blur);
+  }
+  & .part.statusbar {
+    & .items-container {
+      height: 24px !important; margin-top: 0; border-radius: 999px; padding: 0 10px;
+      background: var(--pv-glass); border: 1px solid var(--pv-edge); box-shadow: inset 0 1px 0 var(--pv-shine);
+      backdrop-filter: var(--pv-blur);
+    }
+    & .left-items { flex-grow: 0 !important; margin-left: 8px; }
+    & .right-items { margin-left: auto; margin-right: 8px; }
+    & .statusbar-item-label { border-radius: 999px !important; }
+    & [id="Anthropic.claude-code"] .statusbar-item-label { color: var(--pv-warm) !important; }
+  }
+
+  & .quick-input-widget, & .monaco-menu-container .monaco-menu, & .notification-toast, & .suggest-widget, & .monaco-hover {
+    border-radius: 14px !important;
+  }
+}
