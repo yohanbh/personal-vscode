@@ -19,21 +19,29 @@ body[data-vscode-theme-id="Look: Glass"] {
     background-color: transparent !important;
   }
   & :is([class^="header_"], [class*=" header_"]) { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08); }
-  /* Each of your messages sits in a wrapper that sticks to the top while its turn scrolls by,
-     and the chat fills a box around it with the editor colour so nothing shows through. Here
-     that box stays clear, and is filled only while the message is actually stuck (a scroll-state
-     container query); the bubble likewise turns solid only then. */
-  & [class*="stickyHeader_"] { container-type: scroll-state; }
+  /* Each of your messages sits in a wrapper that can pin it to the top while its reply scrolls
+     by. Until Claude has set that up (it then marks the wrapper data-pins), the wrapper paints a
+     box in the editor colour around the message, which on glass shows as a dark band; it is
+     cleared here, along with the cover layers Claude keeps for other states. While a message is
+     pinned (a scroll-state container query) its bubble turns solid and the reply fades out under
+     it: a tint across the whole width of the chat that melts away below the bubble, so there are
+     no edges. */
+  & [class*="stickyHeader_"] { container-type: scroll-state; background-image: none !important; }
   & [class*="stickyHeader_"]::before, & [class*="stickyHeader_"]::after { background: transparent !important; }
   & [class*="userMessage_"], & [class*="stickyHeader_"] [class*="userMessage_"] {
     background: color-mix(in srgb, var(--pv-ice) 14%, transparent) !important; border: 1px solid color-mix(in srgb, var(--pv-ice) 25%, transparent) !important;
     border-radius: 14px 14px 4px 14px !important;
   }
   @container scroll-state(stuck: top) {
-    & [class*="stickyHeader_"]::before, & [class*="stickyHeader_"]::after {
-      background: color-mix(in srgb, var(--pv-ink) 80%, transparent) !important; backdrop-filter: blur(18px);
-    }
     & [class*="stickyHeader_"] [class*="userMessage_"] { background: color-mix(in srgb, color-mix(in srgb, var(--pv-ink), white 6%) 92%, transparent) !important; }
+    & [class*="stickyHeader_"]::before {
+      visibility: visible !important;
+      top: 0 !important; bottom: -80px !important; left: -100vw !important; right: -100vw !important;
+      background: color-mix(in srgb, var(--pv-ink) 85%, transparent) !important;
+      backdrop-filter: blur(8px);
+      -webkit-mask-image: linear-gradient(to top, transparent 0, #000 80px) !important;
+      mask-image: linear-gradient(to top, transparent 0, #000 80px) !important;
+    }
   }
   & [class*="timelineMessage_"]::before { box-shadow: 0 0 8px currentColor; }
 
