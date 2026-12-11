@@ -19,14 +19,22 @@ body[data-vscode-theme-id="Look: Glass"] {
     background-color: transparent !important;
   }
   & :is([class^="header_"], [class*=" header_"]) { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08); }
-  & [class*="stickyHeader_"] { backdrop-filter: blur(18px); }
-
-  & [class*="userMessage_"] {
+  /* Each of your messages sits in a wrapper that sticks to the top while its turn scrolls by,
+     and the chat fills a box around it with the editor colour so nothing shows through. Here
+     that box stays clear, and is filled only while the message is actually stuck (a scroll-state
+     container query); the bubble likewise turns solid only then. */
+  & [class*="stickyHeader_"] { container-type: scroll-state; }
+  & [class*="stickyHeader_"]::before, & [class*="stickyHeader_"]::after { background: transparent !important; }
+  & [class*="userMessage_"], & [class*="stickyHeader_"] [class*="userMessage_"] {
     background: color-mix(in srgb, var(--pv-ice) 14%, transparent) !important; border: 1px solid color-mix(in srgb, var(--pv-ice) 25%, transparent) !important;
     border-radius: 14px 14px 4px 14px !important;
   }
-  /* The copy of your message that sticks to the top covers what scrolls under it. */
-  & [class*="stickyHeader_"] [class*="userMessage_"], & [class*="stickyHeader_"][class*="userMessage_"] { background: color-mix(in srgb, color-mix(in srgb, var(--pv-ink), white 6%) 92%, transparent) !important; }
+  @container scroll-state(stuck: top) {
+    & [class*="stickyHeader_"]::before, & [class*="stickyHeader_"]::after {
+      background: color-mix(in srgb, var(--pv-ink) 80%, transparent) !important; backdrop-filter: blur(18px);
+    }
+    & [class*="stickyHeader_"] [class*="userMessage_"] { background: color-mix(in srgb, color-mix(in srgb, var(--pv-ink), white 6%) 92%, transparent) !important; }
+  }
   & [class*="timelineMessage_"]::before { box-shadow: 0 0 8px currentColor; }
 
   & [class*="codeBlockWrapper_"] {
@@ -38,6 +46,9 @@ body[data-vscode-theme-id="Look: Glass"] {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
     backdrop-filter: blur(18px);
   }
+  /* The input's own background layer (shown while Claude works) has smaller corners than the
+     box; round it the same so its corners don't stick out. */
+  & fieldset[class*="inputContainer_"] [class*="inputContainerBackground_"] { border-radius: 19px !important; }
   & [class*="sendButton_"] { border-radius: 50% !important; background: var(--pv-warm) !important; color: var(--pv-ink) !important; }
   & :is([class*="modelPill_"], [class*="footerButton_"], [class*="selectionChip_"], [class*="pill_"]) { border-radius: 999px !important; }
   & :is([class*="menuPopup_"], [class*="dialog_"], [class*="dropdown_"]) { border-radius: 14px !important; }

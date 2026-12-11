@@ -37,4 +37,6 @@ body[data-vscode-theme-id="Look: Pixel"] {
   }
   & [class*="sendButton_"] { background: var(--pv-lime) !important; color: var(--pv-bg) !important; }
   & :is([class*="menuPopup_"], [class*="dialog_"], [class*="dropdown_"], [class*="card_"]) { border-radius: 0 !important; }
+  /* The input's own background layer (shown while Claude works): square, like the box. */
+  & fieldset[class*="inputContainer_"] [class*="inputContainerBackground_"] { border-radius: 0 !important; }
 }
