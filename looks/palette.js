@@ -32,7 +32,7 @@ function theme(p) {
     "editor.lineHighlightBackground": p.lineHl, "editor.lineHighlightBorder": "#00000000", "editor.findMatchBackground": p.accent2 + "55", "editor.findMatchHighlightBackground": p.accent2 + "2a",
     "editorIndentGuide.background1": p.line, "editorIndentGuide.activeBackground1": p.dim, "editorWhitespace.foreground": p.line, "editorRuler.foreground": p.line,
     "editorBracketMatch.background": p.accent + "22", "editorBracketMatch.border": p.accent + "88",
-    "editorWidget.background": solid, "editorWidget.border": p.line, "editorSuggestWidget.background": solid, "editorSuggestWidget.border": p.line, "editorSuggestWidget.selectedBackground": p.accent, "editorSuggestWidget.selectedForeground": p.onAccent,
+    "editorWidget.background": solid, "editorWidget.border": p.line, "editorSuggestWidget.background": solid, "editorSuggestWidget.border": p.line, "editorSuggestWidget.selectedBackground": p.accent, "editorSuggestWidget.selectedForeground": p.onAccent, "editorSuggestWidget.focusHighlightForeground": p.onAccent, "editorSuggestWidget.selectedIconForeground": p.onAccent,
     "editorHoverWidget.background": solid, "editorHoverWidget.border": p.line, "editorGutter.background": "#00000000",
     "editorError.foreground": p.err, "editorWarning.foreground": p.accent2, "editorInfo.foreground": p.fn,
     "minimap.background": "#00000000", "scrollbar.shadow": "#00000000", "scrollbarSlider.background": p.dim + "33", "scrollbarSlider.hoverBackground": p.dim + "55", "scrollbarSlider.activeBackground": p.accent + "66",
@@ -41,7 +41,10 @@ function theme(p) {
     "button.background": p.accent, "button.foreground": p.onAccent, "button.hoverBackground": p.accent + "dd", "button.secondaryBackground": p.raised, "button.secondaryForeground": p.fg,
     "badge.background": p.accent, "badge.foreground": p.onAccent, "activityBarBadge.background": p.accent, "activityBarBadge.foreground": p.onAccent,
     "progressBar.background": p.accent,
-    "quickInput.background": solid, "quickInput.foreground": p.fg, "quickInputList.focusBackground": p.accent, "quickInputList.focusForeground": p.onAccent, "quickInputTitle.background": p.raised, "pickerGroup.foreground": p.accent2, "pickerGroup.border": p.line,
+    // The focused row of a picker or the suggest list is filled with the accent, which is also the
+    // colour of the letters matching what you typed (and, in some looks, of the selection's icons);
+    // on that row they take the row's own colour.
+    "quickInput.background": solid, "quickInput.foreground": p.fg, "quickInputList.focusBackground": p.accent, "quickInputList.focusForeground": p.onAccent, "quickInputList.focusHighlightForeground": p.onAccent, "quickInputList.focusIconForeground": p.onAccent, "quickInputTitle.background": p.raised, "pickerGroup.foreground": p.accent2, "pickerGroup.border": p.line,
     "keybindingLabel.background": p.raised, "keybindingLabel.foreground": p.fg, "keybindingLabel.border": p.line, "keybindingLabel.bottomBorder": p.line,
     "notifications.background": solid, "notifications.foreground": p.fg, "notifications.border": p.line, "notificationCenterHeader.background": p.raised, "notificationToast.border": p.line,
     "panel.background": p.panel, "panel.border": p.line, "panelTitle.activeForeground": p.fg, "panelTitle.inactiveForeground": p.dim, "panelTitle.activeBorder": p.accent,

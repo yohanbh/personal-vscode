@@ -132,6 +132,7 @@ function activate(context) {
   );
   // After a VS Code update the stylesheet is gone; put it back while a look is in use.
   if (lookOf(config().get("workbench.colorTheme"))) ensureInstalled();
+  picker.refreshGlass(context).catch((e) => console.error("Couldn't refresh the Glass wallpaper's colours:", e));
 }
 
 module.exports = { activate };

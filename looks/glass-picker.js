@@ -64,6 +64,20 @@ const apply = (entry) => {
 const currentCode = () => glassValues()[0]?.["personalVscode.glassWallpaper"] || codeOf(FIRST());
 const clearGlass = () => writeGlass([undefined, undefined, undefined]);
 
+// The settings hold the colours glass.js made when the wallpaper was picked. Make them again, so
+// an update that changes the looks' colours reaches the wallpaper already chosen too.
+const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object"
+  ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
+async function refreshGlass(context) {
+  const saved = glassValues();
+  const code = saved[0]?.["personalVscode.glassWallpaper"];
+  const entry = code && [...glass.builtins(), ...customs(context)].find((e) => codeOf(e) === code);
+  if (!entry) return;
+  const values = glass.customizations(entry);
+  const fresh = SETTINGS.map((k) => values[k]);
+  if (JSON.stringify(canon(fresh)) !== JSON.stringify(canon(saved))) await writeGlass(fresh);
+}
+
 // A slot no picture uses, starting after the last one handed out: a slot freed this session is
 // not reused at once, since the window may still hold its old picture.
 function freeSlot(context, list) {
@@ -198,4 +212,4 @@ async function pickWallpaper(context, ensureInstalled) {
   qp.show();
 }
 
-module.exports = { pickWallpaper, syncCustom, clearGlass };
+module.exports = { pickWallpaper, syncCustom, clearGlass, refreshGlass };
