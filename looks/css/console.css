@@ -56,7 +56,9 @@
     &.active .label-name { color: var(--pv-hi); font-weight: 600; }
     &.active .label-name::before, &.active .label-name::after { color: var(--pv-hi); }
   }
-  & .tab .tab-border-top-container, & .tab .tab-border-bottom-container { display: none !important; }
+  /* VS Code's modern UI draws its own "connected" tab shape over each tab (.tab-fill and
+     .tab-connected-edge); the look's tabs replace it. */
+  & .tab :is(.tab-border-top-container, .tab-border-bottom-container, .tab-fill, .tab-connected-edge) { display: none !important; }
   & .editor-group-container > .title { box-shadow: inset 0 -1px 0 var(--pv-line); }
   & .editor-group-container.active > .title { box-shadow: inset 0 -1px 0 var(--pv-hi); }
   & .editor-group-container + .editor-group-container, & .split-view-view + .split-view-view > .editor-group-container {

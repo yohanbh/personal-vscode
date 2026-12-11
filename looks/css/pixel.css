@@ -62,14 +62,17 @@
     background-color: var(--pv-tile) !important;
     background-image: conic-gradient(var(--pv-bg) 25%, transparent 0 50%, var(--pv-bg) 0 75%, transparent 0);
     background-size: 4px 4px;
+    & > .tabs-and-actions-container { background-color: transparent !important; }
   }
   & .tabs-container .tab {
-    border-radius: 0 !important; margin-top: 4px !important; height: calc(100% - 4px) !important;
+    border-radius: 0 !important; margin-top: 4px !important; height: calc(100% - 4px) !important; min-height: 0 !important; /* the modern UI holds tabs to the full strip height */
     & .label-name { font-family: "Silkscreen", monospace; font-size: 11px; text-transform: uppercase; }
     &.active { background: var(--pv-bg) !important; }
     &:not(.active) { background: var(--pv-tile) !important; }
   }
-  & .tab .tab-border-top-container, & .tab .tab-border-bottom-container { display: none !important; }
+  /* VS Code's modern UI draws its own "connected" tab shape over each tab (.tab-fill and
+     .tab-connected-edge); the look's tabs replace it. */
+  & .tab :is(.tab-border-top-container, .tab-border-bottom-container, .tab-fill, .tab-connected-edge) { display: none !important; }
 
   /* Command centre: a label plate. */
   & .command-center .command-center-center {
