@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
-  <!-- The Glass look's wallpaper: dusk over layered hills. Replace with any picture named glass.* -->
+  <!-- Dusk hills, the Glass look's first wallpaper: dusk over layered hills. -->
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#0d1f33"/><stop offset="0.45" stop-color="#2b5876"/><stop offset="0.74" stop-color="#c98b6b"/><stop offset="1" stop-color="#e9b38a"/>

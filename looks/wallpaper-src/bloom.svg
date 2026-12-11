@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="130"/></filter><filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.54 -0.24"/></filter></defs>
+<rect width="1920" height="1080" fill="#160f2e"/><g filter="url(#b)"><circle cx="1420" cy="300" r="440" fill="#ff6fb5" opacity="0.85"/><circle cx="480" cy="340" r="520" fill="#7b5cff" opacity="0.85"/><circle cx="900" cy="860" r="470" fill="#3a9fff" opacity="0.85"/><circle cx="1660" cy="900" r="320" fill="#ffb36b" opacity="0.85"/><circle cx="180" cy="960" r="320" fill="#c04dff" opacity="0.85"/><circle cx="1000" cy="480" r="240" fill="#ff8fd0" opacity="0.85"/></g>
+      <rect width="1920" height="1080" filter="url(#g)" style="mix-blend-mode:overlay"/>
+</svg>

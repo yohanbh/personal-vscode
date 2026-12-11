@@ -8,3 +8,5 @@ claude/HANDOFF-subagent-viewer.md
 claude/PROMO.md
 looks/fetch-fonts.js
 looks/make-themes.js
+looks/make-wallpapers.js
+looks/wallpaper-src/**

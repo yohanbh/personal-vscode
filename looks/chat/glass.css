@@ -1,8 +1,16 @@
 /* Glass, in the Claude chat: the chat's own backgrounds cleared so the frosted pane behind it
-   shows through, glass bubbles, a rounded glass input with a round send button. */
+   shows through, glass bubbles, a rounded glass input with a round send button. The colours are
+   the wallpaper's (the personalVscode.glass* colours, looks/glass.js), Claude's own orange
+   included, so the chat changes with the wallpaper. */
+html:has(> body[data-vscode-theme-id="Look: Glass"]) {
+  /* On the root, where the chat's other colours are worked out from it. */
+  --app-claude-orange: var(--vscode-personalVscode-glassAccent, #f2b98d);
+  --app-claude-clay-button-orange: var(--vscode-personalVscode-glassAccent, #f2b98d);
+}
 body[data-vscode-theme-id="Look: Glass"] {
-  --pv-warm: #f2b98d;
-  --pv-ice: #a8d5e7;
+  --pv-warm: var(--vscode-personalVscode-glassAccent, #f2b98d);
+  --pv-ice: var(--vscode-personalVscode-glassAccent2, #a8d5e7);
+  --pv-ink: var(--vscode-personalVscode-glassInk, #10202e);
   font-family: "Inter", system-ui, sans-serif !important;
 
   /* The chat paints the editor colour on its header and message list; the workbench pane
@@ -14,15 +22,15 @@ body[data-vscode-theme-id="Look: Glass"] {
   & [class*="stickyHeader_"] { backdrop-filter: blur(18px); }
 
   & [class*="userMessage_"] {
-    background: rgba(168, 213, 231, 0.14) !important; border: 1px solid rgba(168, 213, 231, 0.25) !important;
+    background: color-mix(in srgb, var(--pv-ice) 14%, transparent) !important; border: 1px solid color-mix(in srgb, var(--pv-ice) 25%, transparent) !important;
     border-radius: 14px 14px 4px 14px !important;
   }
   /* The copy of your message that sticks to the top covers what scrolls under it. */
-  & [class*="stickyHeader_"] [class*="userMessage_"], & [class*="stickyHeader_"][class*="userMessage_"] { background: rgba(22, 44, 62, 0.92) !important; }
+  & [class*="stickyHeader_"] [class*="userMessage_"], & [class*="stickyHeader_"][class*="userMessage_"] { background: color-mix(in srgb, color-mix(in srgb, var(--pv-ink), white 6%) 92%, transparent) !important; }
   & [class*="timelineMessage_"]::before { box-shadow: 0 0 8px currentColor; }
 
   & [class*="codeBlockWrapper_"] {
-    background: rgba(6, 14, 22, 0.5) !important; border-color: rgba(255, 255, 255, 0.08) !important; border-radius: 12px !important;
+    background: color-mix(in srgb, color-mix(in srgb, var(--pv-ink), black 45%) 50%, transparent) !important; border-color: rgba(255, 255, 255, 0.08) !important; border-radius: 12px !important;
   }
 
   & fieldset[class*="inputContainer_"] {
@@ -30,7 +38,7 @@ body[data-vscode-theme-id="Look: Glass"] {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
     backdrop-filter: blur(18px);
   }
-  & [class*="sendButton_"] { border-radius: 50% !important; background: var(--pv-warm) !important; color: #10202e !important; }
+  & [class*="sendButton_"] { border-radius: 50% !important; background: var(--pv-warm) !important; color: var(--pv-ink) !important; }
   & :is([class*="modelPill_"], [class*="footerButton_"], [class*="selectionChip_"], [class*="pill_"]) { border-radius: 999px !important; }
   & :is([class*="menuPopup_"], [class*="dialog_"], [class*="dropdown_"]) { border-radius: 14px !important; }
 }

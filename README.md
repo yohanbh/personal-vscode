@@ -27,7 +27,7 @@ one of the `Look:` themes in the ordinary theme picker:
 | --- | --- |
 | Console | Thin frames with titles cut into the line, monospace everywhere, inverted selection, a bracketed status bar |
 | Pixel | Pixel fonts, notched pixel-art frames, a dithered tab strip, square status slots |
-| Glass | A wallpaper behind the window, frosted rounded panes over it, the status bar as floating pills |
+| Glass | A wallpaper behind the window (24 to choose from, or your own), frosted rounded panes over it, the status bar as floating pills; the colours follow the wallpaper |
 | Cyberdeck | A grid, corner brackets, `NAV // EXPLORER`-style labels, angled status compartments, scanlines |
 
 **How it works.** A colour theme can only set colours, so each look is a theme
@@ -39,7 +39,9 @@ editor and terminal font; the fonts from before the first look come back with **
 
 **VS Code's checksum.** VS Code checks `workbench.html` against `product.json` and would
 call the installation corrupt, so the installer updates that checksum too. VS Code reads it
-only at startup: after the first install, close and reopen VS Code rather than reloading.
+only at startup: after the first install, close and reopen VS Code rather than reloading. The
+same goes for later updates of the looks, since VS Code keeps the stylesheet it loaded until it
+closes; the extension says so when it installs one.
 
 **After a VS Code update** the files are replaced; the extension notices at startup while a
 look is in use and installs them again. `node looks/install.js --status` reports the state,
@@ -61,7 +63,34 @@ runs it after each update), and so does the extension at startup while a look is
 `node claude/patch-panel.js --revert` and **Personal: Remove Looks from VS Code** take them
 out again. A reload of the window shows a change.
 
-The Glass wallpaper is `looks/wallpaper/glass.svg`.
+### Glass wallpapers
+
+**Personal: Glass Wallpaper** lists Glass's wallpapers: 12 drawn scenes and 12 photos, and any
+pictures of your own. Moving through the list shows each one straight away; Enter keeps it,
+Escape goes back. **Add your own pictures…** takes JPEG, PNG, WebP, HEIC and the other formats
+Windows can read; the trash button beside one of yours removes it.
+
+Every wallpaper has a palette taken from the picture, and the whole look follows it: the tint
+of the panes, the accents, the syntax colours, the terminal colours and the Claude chat (its
+bubbles, buttons and Claude's own orange). Brighter pictures get thicker glass, enough to keep
+text at 7:1 contrast against the picture.
+
+**How it works.** `looks/glass.js` takes the palette (k-means over a small copy of the
+picture, read by `looks/image.ps1` with Windows' own decoders) and turns it into colours.
+Choosing a wallpaper writes those colours into your user settings, under `"[Look: Glass]"` in
+`workbench.colorCustomizations`, `editor.tokenColorCustomizations` and
+`editor.semanticTokenColorCustomizations`, so they apply only while Glass is the theme. The
+picture is chosen by a colour as well: `personalVscode.glassWallpaper` holds a code, and
+`looks.css` has a rule for each code that shows its picture (a container style query on the
+colour's CSS variable). That is why switching needs no reload. Choosing the first wallpaper,
+Dusk hills, takes the Glass entries out of the settings again, and so does **Remove Looks**.
+
+**The pictures.** `node looks/make-wallpapers.js` draws the scenes (as SVG, in
+`looks/wallpaper-src/`), renders them with Edge, fetches the photos from Unsplash, and writes
+`looks/wallpaper/wallpapers.json` with every palette; `looks/wallpaper/CREDITS.md` lists the
+photos' sources (Unsplash License). Your own pictures are kept in the extension's storage
+(`%APPDATA%\Code\User\globalStorage\yohanbh.personal-vscode\wallpapers`), saved as JPEG, and
+copied into VS Code beside the built-in ones.
 
 ## Claude Code panel patches
 

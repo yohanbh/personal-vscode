@@ -1,8 +1,8 @@
 {
   "name": "personal-vscode",
   "displayName": "Personal VS Code",
-  "description": "My own VS Code: four switchable looks, and the adjustments to Claude Code (panel patches and the Claude maps).",
-  "version": "0.2.1",
+  "description": "My own VS Code: four switchable looks (Glass with wallpapers to choose from), and the adjustments to Claude Code (panel patches and the Claude maps).",
+  "version": "0.3.0",
   "publisher": "yohanbh",
   "license": "MIT",
   "private": true,
@@ -19,6 +19,10 @@
       {
         "command": "personalVscode.switchLook",
         "title": "Personal: Switch Look"
+      },
+      {
+        "command": "personalVscode.glassWallpaper",
+        "title": "Personal: Glass Wallpaper"
       },
       {
         "command": "personalVscode.removeLooks",
@@ -81,6 +85,68 @@
         "label": "Look: Cyberdeck",
         "uiTheme": "vs-dark",
         "path": "./looks/themes/cyberdeck.json"
+      }
+    ],
+    "colors": [
+      {
+        "id": "personalVscode.glassWallpaper",
+        "description": "Which wallpaper the Glass look shows, as a code: set by Personal: Glass Wallpaper.",
+        "defaults": {
+          "dark": "#000001",
+          "light": "#000001",
+          "highContrast": "#000001",
+          "highContrastLight": "#000001"
+        }
+      },
+      {
+        "id": "personalVscode.glassInk",
+        "description": "The Glass look's darkest colour, behind the wallpaper and in solid places.",
+        "defaults": {
+          "dark": "#10202e",
+          "light": "#10202e",
+          "highContrast": "#10202e",
+          "highContrastLight": "#10202e"
+        }
+      },
+      {
+        "id": "personalVscode.glassTint",
+        "description": "The tint of the Glass look's side bar and status pills.",
+        "defaults": {
+          "dark": "#10202e66",
+          "light": "#10202e66",
+          "highContrast": "#10202e66",
+          "highContrastLight": "#10202e66"
+        }
+      },
+      {
+        "id": "personalVscode.glassTintDeep",
+        "description": "The tint of the Glass look's editor area.",
+        "defaults": {
+          "dark": "#0a162280",
+          "light": "#0a162280",
+          "highContrast": "#0a162280",
+          "highContrastLight": "#0a162280"
+        }
+      },
+      {
+        "id": "personalVscode.glassAccent",
+        "description": "The Glass look's main accent, also Claude's orange in the chat.",
+        "defaults": {
+          "dark": "#f2b98d",
+          "light": "#f2b98d",
+          "highContrast": "#f2b98d",
+          "highContrastLight": "#f2b98d"
+        }
+      },
+      {
+        "id": "personalVscode.glassAccent2",
+        "description": "The Glass look's second accent: links, selection and your messages in the Claude chat.",
+        "defaults": {
+          "dark": "#a8d5e7",
+          "light": "#a8d5e7",
+          "highContrast": "#a8d5e7",
+          "highContrastLight": "#a8d5e7"
+        }
       }
     ]
   },
