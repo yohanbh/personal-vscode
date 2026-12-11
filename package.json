@@ -2,7 +2,7 @@
   "name": "personal-vscode",
   "displayName": "Personal VS Code",
   "description": "My own VS Code: four switchable looks (Glass with wallpapers to choose from), and the adjustments to Claude Code (panel patches and the Claude maps).",
-  "version": "0.3.5",
+  "version": "0.3.8",
   "publisher": "yohanbh",
   "license": "MIT",
   "private": true,

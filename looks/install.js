@@ -169,7 +169,7 @@ const CHAT_SHEETS = ["newLook.css", "index.css"]; // whichever the webview links
 
 function chatCss() {
   const fonts = fs.readFileSync(path.join(SRC, "css", "fonts.css"), "utf8").replace(/url\("fonts\//g, `url("${CHAT_DIR}/fonts/`);
-  const looks = LOOKS.map((n) => fs.readFileSync(path.join(SRC, "chat", `${n}.css`), "utf8"));
+  const looks = ["all", ...LOOKS].map((n) => fs.readFileSync(path.join(SRC, "chat", `${n}.css`), "utf8"));
   return `${CHAT_START}\n/* personal-vscode looks for the Claude chat, from looks/chat/ by looks/install.js. */\n${fonts}\n${looks.join("\n")}\n${CHAT_END}\n`;
 }
 

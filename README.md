@@ -59,7 +59,9 @@ Oxanium, all under the SIL Open Font License (`looks/fonts/OFL.txt`), fetched by
 
 **The Claude chat** is a separate page inside VS Code that the rules above do not reach, so
 each look has a second set of rules for it in `looks/chat/`: the same fonts, and the look's
-own shapes for the message bubbles, timeline dots, code blocks and input box. They are
+own shapes for the message bubbles, timeline dots, code blocks and input box. In Claude's old
+look (`claudeCode.newLook` off) every look also keeps the messages to the input box's column
+(`looks/chat/all.css`), where Claude would run them the full width of the chat. They are
 appended to the Claude extension's `webview/newLook.css` and `webview/index.css` between
 `/* pv-looks:start */` and `/* pv-looks:end */`, with the fonts copied to `webview/pv-looks/`.
 Each rule is scoped to the chat page's theme name (`data-vscode-theme-id="Look: Console"` and

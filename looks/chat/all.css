@@ -1,0 +1,12 @@
+/* Every look, in the Claude chat. Claude's old look (claudeCode.newLook off) runs the messages
+   the full width of the chat while the input box keeps to a 680px column in the middle; this
+   puts the messages in that column too. The new look has a column of its own.
+   The messages scroll and the input does not, so the right side gives up the scrollbar's 15px
+   (a standard scrollbar: the chat sets scrollbar-color), kept even while nothing scrolls. */
+body:is([data-vscode-theme-id="Look: Console"], [data-vscode-theme-id="Look: Pixel"], [data-vscode-theme-id="Look: Glass"], [data-vscode-theme-id="Look: Cyberdeck"]):not([data-look="new"]) {
+  & [class*="messagesContainer_"] {
+    scrollbar-gutter: stable;
+    padding-left: max(20px, calc((100% - 680px) / 2)) !important;
+    padding-right: max(20px, calc((100% - 680px) / 2 - 15px)) !important;
+  }
+}
