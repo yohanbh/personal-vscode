@@ -1,0 +1,36 @@
+/* Glass, in the Claude chat: the chat's own backgrounds cleared so the frosted pane behind it
+   shows through, glass bubbles, a rounded glass input with a round send button. */
+body[data-vscode-theme-id="Look: Glass"] {
+  --pv-warm: #f2b98d;
+  --pv-ice: #a8d5e7;
+  font-family: "Inter", system-ui, sans-serif !important;
+
+  /* The chat paints the editor colour on its header and message list; the workbench pane
+     behind it already has the tint. */
+  & :is(:is([class^="header_"], [class*=" header_"]), [class*="messagesContainer_"], [class*="chatContainer_"], [class*="sessionBody_"], [class*="sessionLayout_"]) {
+    background-color: transparent !important;
+  }
+  & :is([class^="header_"], [class*=" header_"]) { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08); }
+  & [class*="stickyHeader_"] { backdrop-filter: blur(18px); }
+
+  & [class*="userMessage_"] {
+    background: rgba(168, 213, 231, 0.14) !important; border: 1px solid rgba(168, 213, 231, 0.25) !important;
+    border-radius: 14px 14px 4px 14px !important;
+  }
+  /* The copy of your message that sticks to the top covers what scrolls under it. */
+  & [class*="stickyHeader_"] [class*="userMessage_"], & [class*="stickyHeader_"][class*="userMessage_"] { background: rgba(22, 44, 62, 0.92) !important; }
+  & [class*="timelineMessage_"]::before { box-shadow: 0 0 8px currentColor; }
+
+  & [class*="codeBlockWrapper_"] {
+    background: rgba(6, 14, 22, 0.5) !important; border-color: rgba(255, 255, 255, 0.08) !important; border-radius: 12px !important;
+  }
+
+  & fieldset[class*="inputContainer_"] {
+    background: rgba(255, 255, 255, 0.06) !important; border-color: rgba(255, 255, 255, 0.16) !important; border-radius: 20px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(18px);
+  }
+  & [class*="sendButton_"] { border-radius: 50% !important; background: var(--pv-warm) !important; color: #10202e !important; }
+  & :is([class*="modelPill_"], [class*="footerButton_"], [class*="selectionChip_"], [class*="pill_"]) { border-radius: 999px !important; }
+  & :is([class*="menuPopup_"], [class*="dialog_"], [class*="dropdown_"]) { border-radius: 14px !important; }
+}

@@ -116,7 +116,68 @@ function restore(app = findApp()) {
   return { app };
 }
 
-module.exports = { install, status, restore, findApp, LOOKS };
+// ---- The Claude chat ----------------------------------------------------------------------
+// The chat is its own page inside VS Code, which the stylesheet above cannot reach. VS Code
+// marks that page's body with the theme's name (data-vscode-theme-id), so looks/chat/ keys its
+// rules on that, and this appends them, between markers, to the stylesheets the Claude
+// extension's webview loads. The fonts go beside them; the webview may load fonts from its own
+// extension folder. A Claude Code update installs a new folder without them: the panel patcher
+// (claude/patch-panel.js, run by the patch watcher) calls installChat, and so does looks.js.
+
+const CHAT_DIR = "pv-looks"; // in the Claude extension's webview folder
+const CHAT_START = "/* pv-looks:start */";
+const CHAT_END = "/* pv-looks:end */";
+const CHAT_SHEETS = ["newLook.css", "index.css"]; // whichever the webview links, now or later
+
+function chatCss() {
+  const fonts = fs.readFileSync(path.join(SRC, "css", "fonts.css"), "utf8").replace(/url\("fonts\//g, `url("${CHAT_DIR}/fonts/`);
+  const looks = LOOKS.map((n) => fs.readFileSync(path.join(SRC, "chat", `${n}.css`), "utf8"));
+  return `${CHAT_START}\n/* personal-vscode looks for the Claude chat, from looks/chat/ by looks/install.js. */\n${fonts}\n${looks.join("\n")}\n${CHAT_END}\n`;
+}
+
+const chatStamp = () => stampOf([["chat.css", Buffer.from(chatCss())], ...payload().filter(([n]) => n.startsWith("fonts/"))]);
+
+function chatStatus(webview) {
+  const stampFile = path.join(webview, CHAT_DIR, "stamp");
+  const sheets = CHAT_SHEETS.filter((s) => fs.existsSync(path.join(webview, s)));
+  if (!fs.existsSync(stampFile) || !sheets.every((s) => fs.readFileSync(path.join(webview, s), "utf8").includes(CHAT_START))) return "missing";
+  return fs.readFileSync(stampFile, "utf8").trim() === chatStamp() ? "current" : "outdated";
+}
+
+function installChat(webview) {
+  const before = chatStatus(webview);
+  if (before === "current") return { webview, status: before, changed: false };
+  const css = chatCss();
+  for (const sheet of CHAT_SHEETS) {
+    const file = path.join(webview, sheet);
+    if (!fs.existsSync(file)) continue;
+    const text = fs.readFileSync(file, "utf8");
+    const start = text.indexOf(CHAT_START);
+    const kept = start < 0 ? text : text.slice(0, start) + text.slice(text.indexOf(CHAT_END, start) + CHAT_END.length).replace(/^\n/, "");
+    fs.writeFileSync(file, kept.replace(/\n*$/, "\n") + css);
+  }
+  const dest = path.join(webview, CHAT_DIR);
+  fs.rmSync(dest, { recursive: true, force: true });
+  for (const [name, data] of payload().filter(([n]) => n.startsWith("fonts/"))) {
+    fs.mkdirSync(path.dirname(path.join(dest, name)), { recursive: true });
+    fs.writeFileSync(path.join(dest, name), data);
+  }
+  fs.writeFileSync(path.join(dest, "stamp"), chatStamp());
+  return { webview, status: before, changed: true };
+}
+
+function restoreChat(webview) {
+  for (const sheet of CHAT_SHEETS) {
+    const file = path.join(webview, sheet);
+    if (!fs.existsSync(file)) continue;
+    const text = fs.readFileSync(file, "utf8");
+    const start = text.indexOf(CHAT_START);
+    if (start >= 0) fs.writeFileSync(file, text.slice(0, start).replace(/\n*$/, "\n") + text.slice(text.indexOf(CHAT_END, start) + CHAT_END.length).replace(/^\n/, ""));
+  }
+  fs.rmSync(path.join(webview, CHAT_DIR), { recursive: true, force: true });
+}
+
+module.exports = { install, status, restore, findApp, installChat, chatStatus, restoreChat, LOOKS };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

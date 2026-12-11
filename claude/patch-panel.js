@@ -3,7 +3,7 @@
 // Extension updates install into a new folder and drop them, so re-run after each one.
 //
 //   node claude/patch-panel.js            apply to every install found
-//   node claude/patch-panel.js --revert   restore the original bundle
+//   node claude/patch-panel.js --revert   restore the original bundle (and take the looks' chat styles out)
 //
 // Each run rebuilds from the pristine index.js.orig backup, so patches never stack.
 // The injected code lives in panel-helper.js. See README.md for the rest.
@@ -407,7 +407,25 @@ function patch(bundle) {
   console.log(`patched      ${bundle}  [${applied.join(", ") || "nothing applied"}]`);
 }
 
-const action = process.argv.includes("--revert") ? revert : patch;
+// The looks' chat styles (looks/chat/) go into the same webview folder, so a Claude Code update,
+// which the patch watcher answers by running this script, gets them back too.
+const looks = require("../looks/install");
+function chat(bundle, undo) {
+  const webview = path.dirname(bundle);
+  try {
+    if (undo) looks.restoreChat(webview);
+    else if (looks.installChat(webview).changed) console.log(`looks        ${webview}  [chat styles]`);
+  } catch (e) {
+    process.exitCode = 1;
+    console.error(`SKIPPED      chat styles: ${e.message}`);
+  }
+}
+
+const undo = process.argv.includes("--revert");
+const action = (bundle) => {
+  (undo ? revert : patch)(bundle);
+  chat(bundle, undo);
+};
 // Bundles written this run. A skipped patch still lets the others be written, so a failed run
 // can have changed something.
 let written = 0;

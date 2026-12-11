@@ -49,9 +49,19 @@ look is in use and installs them again. `node looks/install.js --status` reports
 Oxanium, all under the SIL Open Font License (`looks/fonts/OFL.txt`), fetched by
 `node looks/fetch-fonts.js`.
 
-**Not yet.** The Claude chat takes each look's colours but not its shapes or fonts; it is a
-separate page inside VS Code that these rules do not reach. The Glass wallpaper is
-`looks/wallpaper/glass.svg`.
+**The Claude chat** is a separate page inside VS Code that the rules above do not reach, so
+each look has a second set of rules for it in `looks/chat/`: the same fonts, and the look's
+own shapes for the message bubbles, timeline dots, code blocks and input box. They are
+appended to the Claude extension's `webview/newLook.css` and `webview/index.css` between
+`/* pv-looks:start */` and `/* pv-looks:end */`, with the fonts copied to `webview/pv-looks/`.
+Each rule is scoped to the chat page's theme name (`data-vscode-theme-id="Look: Console"` and
+so on), so the chat is unchanged under any other theme. A Claude Code update installs into a
+new folder without them; the panel patcher below adds them whenever it runs (the patch watcher
+runs it after each update), and so does the extension at startup while a look is in use.
+`node claude/patch-panel.js --revert` and **Personal: Remove Looks from VS Code** take them
+out again. A reload of the window shows a change.
+
+The Glass wallpaper is `looks/wallpaper/glass.svg`.
 
 ## Claude Code panel patches
 
@@ -107,8 +117,8 @@ Background subagents are different: the clock keeps running while they work.
 ### Usage
 
 ```sh
-node claude/patch-panel.js            # apply
-node claude/patch-panel.js --revert   # restore
+node claude/patch-panel.js            # apply (and add the looks' chat styles)
+node claude/patch-panel.js --revert   # restore (and take them out)
 ```
 
 Then run **Developer: Reload Window**.

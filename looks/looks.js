@@ -1,6 +1,6 @@
-// The looks: four colour themes, each with its own shapes and fonts. The shapes and fonts live in a
-// stylesheet that install.js puts into VS Code itself (a theme can only set colours); this part
-// keeps that stylesheet installed and switches between the looks.
+// The looks: four colour themes, each with its own shapes and fonts. The shapes and fonts live in
+// stylesheets that install.js puts into VS Code itself and into the Claude chat (a theme can only
+// set colours); this part keeps them installed and switches between the looks.
 //
 // A look is chosen by its colour theme, so "Personal: Switch Look" and the ordinary theme picker
 // both work. Switching also sets the code font, which a theme cannot; the fonts in use before the
@@ -22,19 +22,27 @@ const config = () => vscode.workspace.getConfiguration();
 const lookOf = (theme) => LOOKS.find((l) => l.theme === theme);
 const userValue = (key) => config().inspect(key)?.globalValue;
 
-// Puts the stylesheet into VS Code when it is missing (first use, or VS Code updated) or older than
-// this extension's copy, and says what it takes to see it.
+// The Claude extension's webview folder, where the chat's styles go (see install.js).
+const claudeWebview = () => {
+  const ext = vscode.extensions.getExtension("Anthropic.claude-code");
+  return ext && require("path").join(ext.extensionPath, "webview");
+};
+
+// Puts the stylesheets into VS Code and into the Claude chat when they are missing (first use,
+// or an update of either) or older than this extension's copy, and says what it takes to see them.
 async function ensureInstalled() {
   const app = vscode.env.appRoot;
-  let result;
+  let result, chat;
   try {
     result = installer.install(app);
+    const webview = claudeWebview();
+    chat = webview ? installer.installChat(webview) : { changed: false };
   } catch (e) {
-    vscode.window.showErrorMessage(`Couldn't install the looks into VS Code: ${e.message}`);
+    vscode.window.showErrorMessage(`Couldn't install the looks: ${e.message}`);
     return;
   }
-  if (!result.changed) return;
-  if (result.status === "missing") {
+  if (!result.changed && !chat.changed) return;
+  if (result.changed && result.status === "missing") {
     // workbench.html changed, and VS Code reads its checksum only at startup: a reload would
     // show the "installation appears to be corrupt" warning once.
     vscode.window.showInformationMessage("The looks are installed into VS Code. Close and reopen VS Code to see them.");
@@ -83,9 +91,11 @@ function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand("personalVscode.switchLook", () => switchLook(state)),
     vscode.commands.registerCommand("personalVscode.removeLooks", async () => {
-      const ok = await vscode.window.showWarningMessage("Take the looks back out of VS Code? Its own files are restored; the themes stay listed but lose their shapes and fonts.", { modal: true }, "Remove");
+      const ok = await vscode.window.showWarningMessage("Take the looks back out of VS Code and the Claude chat? Their own files are restored; the themes stay listed but lose their shapes and fonts.", { modal: true }, "Remove");
       if (!ok) return;
       installer.restore(vscode.env.appRoot);
+      const webview = claudeWebview();
+      if (webview) installer.restoreChat(webview);
       if (lookOf(config().get("workbench.colorTheme"))) {
         const theme = state.get(BEFORE)?.theme;
         await restoreFonts(state);

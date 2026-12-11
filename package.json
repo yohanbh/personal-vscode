@@ -2,7 +2,7 @@
   "name": "personal-vscode",
   "displayName": "Personal VS Code",
   "description": "My own VS Code: four switchable looks, and the adjustments to Claude Code (panel patches and the Claude maps).",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "yohanbh",
   "license": "MIT",
   "private": true,
