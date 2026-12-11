@@ -34,7 +34,10 @@ body[data-vscode-theme-id="Look: Glass"] {
   }
   @container scroll-state(stuck: top) {
     & [class*="stickyHeader_"] [class*="userMessage_"] { background: color-mix(in srgb, color-mix(in srgb, var(--pv-ink), white 6%) 92%, transparent) !important; }
+    /* Made here in full: only Claude's new look (claudeCode.newLook) has this layer of its own.
+       Clicks pass through it to the reply; the pinned message's own box still takes them. */
     & [class*="stickyHeader_"]::before {
+      content: "" !important; position: absolute !important; z-index: -1 !important; pointer-events: none !important;
       visibility: visible !important;
       top: 0 !important; bottom: -80px !important; left: -100vw !important; right: -100vw !important;
       background: color-mix(in srgb, var(--pv-ink) 85%, transparent) !important;
