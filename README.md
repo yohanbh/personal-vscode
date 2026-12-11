@@ -47,6 +47,12 @@ closes; the extension says so when it installs one.
 look is in use and installs them again. `node looks/install.js --status` reports the state,
 `--restore` (or **Personal: Remove Looks from VS Code**) puts VS Code's files back.
 
+**Versions.** The installed files, in VS Code and in the Claude chat, carry the version of the
+extension that put them there. An older version never replaces a later one's: after you
+install an update, the old copy keeps running until the window reloads, and switching looks
+meanwhile would otherwise put its older styles back. `node looks/install.js --force` installs
+over a later version's files anyway.
+
 **Fonts.** IBM Plex Mono, Pixelify Sans, Silkscreen, Departure Mono, Inter, JetBrains Mono and
 Oxanium, all under the SIL Open Font License (`looks/fonts/OFL.txt`), fetched by
 `node looks/fetch-fonts.js`.

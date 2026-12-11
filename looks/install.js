@@ -8,7 +8,8 @@
 // An update of VS Code replaces both files; looks.js then installs again.
 //
 //   node looks/install.js            install or update (the newest VS Code under %LOCALAPPDATA%)
-//   node looks/install.js --status   missing / outdated / current
+//   node looks/install.js --status   missing / outdated / current / newer (from a later version)
+//   node looks/install.js --force    install even over a later version's files
 //   node looks/install.js --restore  put workbench.html and product.json back, remove the folder
 //   node looks/install.js --app <resources/app folder>   a VS Code other than the newest
 
@@ -55,27 +56,46 @@ function payload() {
   return [["looks.css", Buffer.from(buildCss())], ...fontFiles(), ...folder("wallpaper", /\.(jpe?g|png|webp)$/)];
 }
 
+// A stamp says which version installed the files and a hash of them: "0.3.6 1a2b3c4d5e6f7a8b".
+// Stamps from before versions were added hold only the hash, and count as version 0.
+const VERSION = require("../package.json").version;
 const stampOf = (files) => {
   const h = crypto.createHash("sha256");
   for (const [name, data] of files) h.update(name).update(data);
-  return h.digest("hex").slice(0, 16);
+  return `${VERSION} ${h.digest("hex").slice(0, 16)}`;
 };
 const checksum = (buf) => crypto.createHash("sha256").update(buf).digest("base64").replace(/=+$/, "");
+
+const olderThan = (a, b) => {
+  const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
+  return false;
+};
+// current: these very files, whichever version put them there. newer: other files, put there by
+// a later version of this extension, which an older copy still running (VS Code keeps it until
+// the window reloads) must not undo. outdated: anything else.
+function compare(stampFile, want) {
+  const have = fs.readFileSync(stampFile, "utf8").trim().split(" ");
+  const [by, hash] = have.length > 1 ? have : ["0", have[0]];
+  if (hash === want.split(" ")[1]) return "current";
+  return olderThan(VERSION, by) ? "newer" : "outdated";
+}
 
 function status(app = findApp()) {
   const html = fs.readFileSync(path.join(app, "out", HTML), "utf8");
   const stampFile = path.join(app, "out", path.dirname(HTML), DIR, "stamp");
   if (!html.includes(MARK) || !fs.existsSync(stampFile)) return "missing";
-  return fs.readFileSync(stampFile, "utf8").trim() === stampOf(payload()) ? "current" : "outdated";
+  return compare(stampFile, stampOf(payload()));
 }
 
-function install(app = findApp()) {
+// Leaves the files alone when they are current, or newer unless force is set.
+function install(app = findApp(), { force = false } = {}) {
   const htmlPath = path.join(app, "out", HTML);
   const productPath = path.join(app, "product.json");
   const dest = path.join(path.dirname(htmlPath), DIR);
   const files = payload();
   const before = status(app);
-  if (before === "current") return { app, status: before, changed: false };
+  if (before === "current" || (before === "newer" && !force)) return { app, status: before, changed: false };
 
   // The folder: replaced whole, so removed fonts or pictures do not linger.
   fs.rmSync(dest, { recursive: true, force: true });
@@ -159,12 +179,12 @@ function chatStatus(webview) {
   const stampFile = path.join(webview, CHAT_DIR, "stamp");
   const sheets = CHAT_SHEETS.filter((s) => fs.existsSync(path.join(webview, s)));
   if (!fs.existsSync(stampFile) || !sheets.every((s) => fs.readFileSync(path.join(webview, s), "utf8").includes(CHAT_START))) return "missing";
-  return fs.readFileSync(stampFile, "utf8").trim() === chatStamp() ? "current" : "outdated";
+  return compare(stampFile, chatStamp());
 }
 
-function installChat(webview) {
+function installChat(webview, { force = false } = {}) {
   const before = chatStatus(webview);
-  if (before === "current") return { webview, status: before, changed: false };
+  if (before === "current" || (before === "newer" && !force)) return { webview, status: before, changed: false };
   const css = chatCss();
   for (const sheet of CHAT_SHEETS) {
     const file = path.join(webview, sheet);
@@ -204,7 +224,8 @@ if (require.main === module) {
   if (args.includes("--status")) console.log(`${status(app)}  ${app}`);
   else if (args.includes("--restore")) console.log(`restored  ${restore(app).app}`);
   else {
-    const r = install(app);
-    console.log(`${r.changed ? `installed (was ${r.status})` : "already current"}  ${r.app}`);
+    const r = install(app, { force: args.includes("--force") });
+    const kept = r.status === "newer" ? "left alone: a later version installed them (--force replaces them)" : "already current";
+    console.log(`${r.changed ? `installed (was ${r.status})` : kept}  ${r.app}`);
   }
 }
